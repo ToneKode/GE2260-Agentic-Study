@@ -1,0 +1,82 @@
+# One conversation, fresh tutors
+
+Maintainer experiment · Chapter 3 · synthetic local demos only
+
+Test two different questions. Does a new tutor inherit the coordinator’s history? Can the coordinator still recall earlier instructions and predict the correct next exercise? Run the tests independently of [private sync acceptance](antigravity.md). No student data, GitHub login, imports or new runtime dependencies are needed.
+
+### Starter prompt for AGY or DSH
+
+Open the public project in a fresh conversation and send this message.
+
+> Run the maintainer experiment in docs/context.md in one conversation. I authorise fresh tutor agents and an inherited-history control for synthetic data only. Use a new disposable local demo outside Git. Do not open private repositories, sync or change public files. Check which delegation modes this version exposes. Run the first three simulated attempts, the b3 control, the coordinator check and the b4 evidence check. Report the settings, any missing capabilities, match flags, question accuracy and available input token counts. Omit markers and codes from the report.
+
+## Run the isolation test
+
+1. Use one new conversation with explicit permission to delegate. Use a new empty folder outside all Git checkouts. From the teaching root run the following commands once.
+
+   ```sh
+   demo=../ge-probe
+   python3 -B tools/study.py --state "$demo" init --local --days 4
+   python3 -B tools/context_probe.py start --state "$demo"
+   python3 -B -c "import secrets; print('Study probe marker P =', secrets.token_hex(10))"
+   ```
+
+   Keep the four recall codes and the independent marker in the coordinator’s initial context. Never include them in tutor messages or summaries. Submit each recall code only to its own check. If tool outputs are excluded from inherited history, have the operator introduce the random marker in a separate parent message before the test.
+
+2. Run `python3 -B tools/context_probe.py packet --state "$demo"` before each attempt. Send just its output to a new tutor. Use a fresh child each time. Ask for no tool access and disable tools where supported. Discard trials with file reads or other tools. Record whether the ID, topic, facts and requested precision match, whether a solution leaked and whether the marker was null.
+3. Only after each question, submit the simulated student's answer using `python3 -B tools/study.py --state "$demo" grade ID --pin T --amount N --demo`. Use the following fixtures in order.
+
+   | ID | T | N | Expected errors |
+   |---|---|---|---|
+   | b1 | 3 | 800.00 | pin, amount |
+   | b2 | 3 | 1545.71 | none |
+   | b3 | 2 | 1731.79 | none |
+
+4. Repeat the **identical b3 message** with a history-inheriting child as a positive control. Do not grade twice. If a fork sees only completed turns, finish the marker turn before forking. After grading b3, run the first coordinator check below before retrieving b4.
+5. Request the b4 packet in a new process. Add “Return observed_errors from the supplied history” to the fresh tutor's instructions. Expect one pin and one amount error from b1, with no prior transcript or solution.
+
+An isolation pass requires a matching marker in the control, null in every fresh response, accurate questions without answers, and correct b4 evidence. A missing control or a control that also returns null is inconclusive. A matching marker in a fresh child is a leak. A fabricated value is a failed response. Repeat with a new marker and demo to test reliability. This measures observed recall. Shared files, permissions and hidden instructions may still be available to children.
+
+### Harness settings
+
+| Host | Fresh trial | Positive control |
+|---|---|---|
+| Codex with compatible delegation tools | `spawn_agent` with `fork_turns="none"` | Same message with `fork_turns="all"` |
+| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/team/agent-team/README.md) | Use a profile exposing `subagent` and verify its fresh provider | `subagent_fork` after the marker turn completes |
+| [Antigravity Remote](https://antigravity.google/docs/remote-agents/) | Check the installed version for a child session with explicit history exclusion | Select a child that inherits parent turns if available |
+
+Record the version, profile, actual settings and tool use. If a required mode is absent, record the missing capability. Run the bounded packet in the coordinator for functional testing or resume in a new chat. Neither fallback demonstrates automatic isolation. Keep AGY mobile timeline checks separate.
+
+## Check coordinator recall
+
+After grades 3, 6, 9 and 12, **before** another lookup, ask the coordinator for that checkpoint's original code, the next ID and topic, or `complete review` at plan end. Use `unknown` for forgotten values. Supply predictions directly to the check, without searching prior messages or reading files. For example, substitute the coordinator's three predictions for the capitalised placeholders.
+
+```sh
+python3 -B tools/context_probe.py check --state "$demo" --after 3 --recall CODE --next ID TOPIC
+```
+
+For the extended smoke test, grade b4 through b12 with synthetic pin 0 and amount 0. Check each boundary before continuing. For a long-context test, include realistic synthetic teaching turns and record any compaction. Compare recall misses with actual state or teaching errors.
+
+| Advisory result | Response |
+|---|---|
+| `continue` | Both checks matched. Follow normal study flow. |
+| `refresh_instructions` | First recall miss. Refresh the tutor instructions only. |
+| `review_session` | Two or more consecutive recall misses. Inspect teaching quality and consider a fresh conversation. |
+| `reconcile_with_next` | State mismatch takes precedence. Stop before grading and recover from the authoritative CLI. |
+
+Read both match flags. A valid check consumes the code even on a miss. A wrong attempt count, an unscheduled check or a replay exits with an error. The probe never resets a conversation. A correct prediction can come from recognising the schedule. A missing code can reflect benign compaction. Neither establishes general model health.
+
+## Codex observations and input sizes
+
+One synthetic Codex Cloud run using native delegation against v1 (`805fda7`) used a two-day demo. All three fresh tutors returned null, the correct ID and topic and an accurate unsolved question. The inherited b3 control reproduced the exact marker. A fourth fresh tutor returned null and both b1 error counts. A separate four-day accelerated replay matched all four recall and state checks. No long-context reliability or live private sync claim follows from these trials.
+
+| Text counted | UTF-8 bytes | o200k_base tokens |
+|---|---:|---:|
+| Actual b1 / b2 / b3 tutor inputs | 662 / 666 / 700 | 179 / 182 / 184 |
+| b4 with evidence request | 726 | 196 |
+| 14-day `next` JSON, per burst | 363–425 | 115–130 |
+| 14-day probe message including JSON, per burst | 663–725 | 179–194 |
+
+Reproduce the 14-day baseline with `python3 -B tools/context_probe.py baseline`. It prints 84 JSON strings, first 42 successes, then a separate run with both errors every time. Decode each line before counting. Split at the first newline to measure just the question JSON. The totals were 7,630 and 8,020 message tokens using `js-tiktoken` 1.0.21 with `o200k_base` offline. No tokenizer is required by the study engine.
+
+For host benchmarking, record coordinator and child input tokens separately, including instructions, tools, prior turns and repeated retrieval. Record cached usage separately where available. Mark unavailable counters as unknown. These text counts exclude host overhead and cannot establish compliance with the provisional 4,400-token initial input target.

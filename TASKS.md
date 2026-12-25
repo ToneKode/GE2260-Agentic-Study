@@ -7,8 +7,20 @@
 - [x] Cold resume, outcome history and focused context
 - [x] Formula mapping, Python verification, Plot → Pin → Hop and tests
 - [x] [Antigravity acceptance instructions](docs/antigravity.md)
-- [ ] Run the live cloud acceptance test in a disposable private project
+- [x] Verify AGY private persistence and cold recovery in a disposable project
+- [ ] Check live AGY timeline controls and phone-width rendering
 - [ ] Review setup friction, teaching accuracy and measured context use
+
+## Sprint 2 · Context and learning evidence
+
+- [x] Run a [synthetic Codex isolation trial](docs/context.md) with an inherited-history control
+- [x] Prototype one-time recall checks and next-burst predictions in local demos
+- [x] Measure the 14-day synthetic message baseline
+- [ ] Repeat the isolation trial on AGY and DSH and document missing capabilities
+- [ ] Compare coordinator and tutor usage through compaction and assess recall against actual teaching errors
+- [ ] Pilot one-chat tutoring with explicit delegation, a single state writer and a fallback for unsupported hosts
+- [ ] Design immutable misconception evidence, separate hypotheses and recoveries with v1 replay tests
+- [ ] Decouple review from topic rotation before adaptive scheduling and reproducible question generation
 
 ## After the pilot
 

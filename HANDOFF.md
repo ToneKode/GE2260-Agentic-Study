@@ -1,7 +1,9 @@
 # Maintainer handoff
 
-Start with [README](README.md) and [the acceptance run](docs/antigravity.md). Sprint 1 is a Chapter 3 pilot. The immediate next check is a real three-conversation Antigravity run, including authentication, private persistence and mobile rendering. Keep the results private.
+Start with [README](README.md), [architecture](ARCHITECTURE.md) and [tasks](TASKS.md). The maintainer confirmed Antigravity private persistence, empty-repo bootstrap, grading and cold recovery across three conversations after `805fda7`. Mobile rendering and live timeline controls remain open. Keep acceptance records private.
 
-Run `python3 -m unittest discover -s tests -v` from the root. The first live run exposed a missing main branch on a new private repo. Retest with the updated helper and a fresh checkout of the public project. Tests use temporary Git repositories and simulate GitHub account and URL checks. They exercise real commits, pushes, conflicts and fresh clones without network access. This is separate from live cloud acceptance.
+Sprint 2.1 uses a [synthetic context experiment](docs/context.md). Codex passed one fresh versus inherited history comparison. The advisory recall check runs only in disposable demos. Next, repeat with realistic conversations through compaction, measure whole-session usage and test AGY and DSH capabilities. Keep the existing study flow available on every harness.
 
-Protect the v1 question-to-ID mapping. Do not add private exports as test fixtures. Changes go directly to main under the current maintainer workflow. See [TASKS](TASKS.md) before expanding scope.
+Run `python3 -B -m unittest discover -s tests -v` from the root. The suite is offline. Temporary Git repositories exercise real commits, pushes, conflicts and fresh clones with simulated GitHub checks. Use [live acceptance](docs/antigravity.md) separately.
+
+Preserve the v1 question-to-ID mapping and the two-file private schema. Before semantic tracking, agree on evidence provenance, recovery criteria and migration tests. Never use private exports as fixtures. Public development changes go directly to main under the current maintainer workflow.

@@ -16,7 +16,13 @@ The public checkout contains deterministic Python, Markdown and no user data. An
 
 IDs start at b1. Plan version 1 maps every ID to a stable exercise. Preserve that mapping or migrate versions explicitly. A crash before grading regenerates the same question. A crash after grading resumes at the next ID. Exact replays and submissions with the same outcome are idempotent. Conflicting outcomes cannot replace a saved grade. The tool does not retain typed answers.
 
-`next` returns a single question, current slot and aggregate evidence from the most recent three attempts at that topic. No other chapter files or past chats are needed. The command does not erase existing model history. A new conversation is the isolation boundary.
+`next` returns a single question, current slot and aggregate evidence from the most recent three attempts at that topic. No other chapter files or past chats are needed. The command does not erase existing model history. A new conversation remains the portable isolation boundary.
+
+## Sprint 2 experiment · context isolation
+
+The coordinator retains the student conversation and alone runs study commands. A fresh tutor receives one bounded question and recent topic evidence. The harness controls history inheritance. Treat any delegated response as a draft. Python remains authoritative for grading and checkpoints. If delegation is unavailable, use the original skill in the current conversation or resume in a new chat.
+
+[The maintainer probe](docs/context.md) uses `tools/context_probe.py` outside the student flow. It shares `study.context` and the storage lock, reads only a synthetic local demo and writes one temporary `.context-probe.json` in that folder. The file holds pending code digests and a consecutive miss count. Codes appear once at setup. The probe consumes each scheduled code once and compares the coordinator’s next ID and topic prediction with the v1 checkpoint. It never grades, syncs, resets a session or changes the two progress files. The isolation marker is separate from these recall codes.
 
 ## Privacy and failure handling
 

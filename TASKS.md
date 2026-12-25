@@ -8,8 +8,8 @@
 - [x] Formula mapping, Python verification, Plot → Pin → Hop and tests
 - [x] [Antigravity acceptance instructions](docs/antigravity.md)
 - [x] Verify AGY private persistence and cold recovery in a disposable project
-- [ ] Check live AGY timeline controls and phone-width rendering
-- [ ] Review setup friction, teaching accuracy and measured context use
+- [x] Check timeline controls (`#p`/`#h`) and phone-width (`375px`) scrolling in Chromium (native AGY mobile-app preview still unverified)
+- [ ] Review setup friction, teaching accuracy and measured host-level context use
 
 ## Sprint 2 · Context and learning evidence
 
@@ -29,7 +29,7 @@
 - [x] Test interrupted grades, fresh clones, replay and reordered timelines offline
 - [ ] Evaluate adaptive tutoring with students, including blind retries and workload near exams
 - [x] Add audited English course-style scenarios (`t3`/`t3s`) within versioned Python constraints while keeping `v1` and `t2`/`t2s` frozen
-- [ ] Run integrated synthetic student acceptance on Antigravity and benchmark token usage
+- [x] Run disposable adaptive `t3` student acceptance, live `v1` verification on `my-study-test` and offline text-size benchmarking (live `t3` push needs a fresh empty private repo; host token counters unavailable)
 
 ## After the pilot
 

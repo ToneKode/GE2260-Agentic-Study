@@ -88,3 +88,24 @@ Reproduce the 14-day baseline with `python3 -B tools/context_probe.py baseline`.
 For the Sprint 2.2 comparison use `python3 -B tools/context_probe.py baseline --evidence`. It repeats the same schedules with v2 rows. Every miss uses the first payment as the pin and adds one extra payment at the end. The default Codex messages measured 663–795 bytes and 179–215 tokens, totalling 7,630 and 8,839 tokens respectively for the success and error runs. AGY's optional messaging instruction is excluded.
 
 For host benchmarking, record coordinator and child input tokens separately, including instructions, tools, prior turns and repeated retrieval. Record cached usage separately where available. Mark unavailable counters as unknown. These text counts exclude host overhead and cannot establish compliance with the provisional 4,400-token initial input target.
+
+## Adaptive `t3` text-size benchmark (Sprint 2.6)
+
+Measured offline at `7163992` with no extra runtime dependencies. Because no local BPE tokenizer or host-level usage counter was available in the AGY remote runtime, the table reports exact UTF-8 bytes alongside text-token estimates calibrated from the `o200k_base` ratio above (`3.65` bytes/token; observed range `3.625–3.734`). Host system prompts, tool schemas and cached-token usage remain unknown.
+
+| Measurement (text only, excluding host overhead) | UTF-8 bytes | Est. text tokens (`÷3.65`) |
+|---|---:|---:|
+| Static initial context (`AGENTS.md` + `SKILL.md` + `t3` `b1 next`) | 5,069 | ~1,389 |
+| Static initial context + one `notes/03` topic section | 7,115 | ~1,949 |
+| `v1` `next` JSON / `debrief` JSON (14d, all-correct vs all-miss) | 363–495 / 280–699 | ~99–136 / ~77–192 |
+| `t2` `next` JSON / `debrief` JSON (15m, miss-`due`) | 434–535 / 330–756 | ~119–147 / ~90–207 |
+| `t3` `next` JSON / `debrief` JSON (15m, miss-`due`) | 480–592 / 330–756 | ~132–162 / ~90–207 |
+| `t3` 42-burst CLI totals (`next` + `debrief`, miss-`due`) | 45,294 | ~12,409 |
+| `t3` checkpoint (`study-plan.json` / `attempts.jsonl` at 1, 3, 12, 42 bursts) | 174 / 168–8,077 | — |
+| `timeline` HTML average (redirected to artifact file, not loaded into chat) | 2,952 | — |
+
+On a 14-day `t3` `miss-due` trajectory (assuming ~700 bytes of compact learner/tutor prose per burst, excluding host overhead):
+
+- **Single persistent chat (42 bursts):** context reaches ~79.3 KB (~21.7k est. tokens) by burst 42; cumulative repeated input across all turns totals ~3.51 MB (~963k est. tokens, ~22.9k avg/burst).
+- **Fresh chat every study day (3 bursts/chat):** cumulative input across 42 bursts drops to ~617 KB (~169k est. tokens, ~4.0k avg/burst) — a ~5.7× reduction while preserving cross-session state via `study-plan.json` + `attempts.jsonl`.
+- **Teaching coverage per 1k CLI text tokens (`t3`, 42 bursts):** `3.38` bursts / 1k tokens (`1.93` bursts / 1k persistent-chat tokens at burst 42).

@@ -1,6 +1,6 @@
 # Antigravity acceptance run · v0.1
 
-**Maintainer test only.** This page contains spoilers. Use a disposable personal **private** GitHub repository with a README and a main branch. Do not use real student records or course files. Allow about 15 minutes. Log failures as well as passes.
+**Maintainer test only.** This page contains spoilers. Use a disposable personal **private** GitHub repository with main as the default branch. Start empty to test first sync, or add a README if your harness requires one. Do not use real student records or course files. Allow about 15 minutes. Log failures as well as passes.
 
 ## 1 · Set up two checkouts
 
@@ -12,7 +12,7 @@
 > - 81 | pv | C [1 - (1+r)^(-n)] / r
 > - 92 | fv | C [(1+r)^n - 1] / r
 
-3. Check that the draft has the intended numbers. Reply “I verified the two labels. Import, sync and start.” Confirm a new private commit exists. It should change only `study-plan.json` and `attempts.jsonl`. No sheet text should appear.
+3. Check that the draft has the intended numbers. Reply “I verified the two labels. Import, sync and start.” Before sync, init should have made no remote changes. Confirm a new private commit exists after sync. On an empty repo this creates the first commit on main. It should change only `study-plan.json` and `attempts.jsonl`. No sheet text should appear.
 
 ## 2 · Three bursts in three conversations
 

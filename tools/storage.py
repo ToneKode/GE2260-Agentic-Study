@@ -104,6 +104,11 @@ def private_owner(repo):
         return False
 
 
+def local_tip(dest):
+    # On an unborn main branch, this succeeds with no output.
+    return git(dest, "for-each-ref", "--format=%(objectname)", "refs/heads/main") or None
+
+
 def validate(dest, repo):
     if not valid_repo(repo) or Path(git(dest, "rev-parse", "--show-toplevel")).resolve() != dest:
         raise ValueError("Expected a separate student Git checkout at its root.")
@@ -119,9 +124,17 @@ def validate(dest, repo):
                          "Check gh auth status or use a separate local demo folder.")
     if git(dest, "diff", "--cached", "--name-only"):
         raise ValueError("Existing staged changes. Review them separately.")
+    # Only a successful listing with no refs qualifies for first sync.
+    # An unreachable remote or one using a different branch must fail closed.
+    refs = git(dest, "ls-remote", "--refs", "origin")
+    if not refs:
+        return None
+    if not any(line.endswith("\trefs/heads/main") for line in refs.splitlines()):
+        raise ValueError("Private origin is not empty but has no main. Check the selected repo.")
+    if local_tip(dest) is None:
+        raise ValueError("Remote main exists. Reopen the project with a fresh private checkout.")
     git(dest, "fetch", "--no-tags", "origin", "refs/heads/main")
-    tip = git(dest, "rev-parse", "FETCH_HEAD")
-    return tip
+    return git(dest, "rev-parse", "FETCH_HEAD")
 
 
 def sync(dest, repo):
@@ -129,23 +142,16 @@ def sync(dest, repo):
     if not repo or plan["repo"] != repo:
         raise ValueError("Sync needs the exact owner/repo registered at init.")
     tip = validate(dest, repo)
-    tracked = git(dest, "ls-tree", "--name-only", tip, "--", LOG)
+    tracked = tip and git(dest, "ls-tree", "--name-only", tip, "--", LOG)
     if tracked:
         prior = git(dest, "show", f"{tip}:{LOG}").splitlines()
         if prior != [encode(event).strip() for event in events[:len(prior)]]:
             raise ValueError("Diverged history. Earlier attempts must stay unchanged.")
-    head = git(dest, "rev-parse", "HEAD")
+    head = local_tip(dest)
     for name, data in [(PLAN, encode(plan)), (LOG, "".join(map(encode, events)))]:
         if (dest/name).read_bytes() != data.encode():
             raise ValueError("Unexpected progress contents. Refusing upload.")
-    if tip != head:
-        # Retry only a single prior study commit with identical, validated state.
-        if (git(dest, "rev-list", "--parents", "-1", head).split()[1:] != [tip]
-                or git(dest, "log", "-1", "--format=%s") != "Save GE2260 progress"
-                or not set(git(dest, "diff", "--name-only", tip, head).splitlines()) <= ALLOWED
-                or git(dest, "status", "--porcelain", "--", PLAN, LOG)):
-            raise ValueError("Diverged progress or unrelated commits. Reconcile before sync.")
-    else:
+    if tip == head:
         git(dest, "add", "--", PLAN, LOG)
         staged = set(git(dest, "diff", "--cached", "--name-only").splitlines())
         if staged:
@@ -153,6 +159,19 @@ def sync(dest, repo):
                 raise ValueError("Unexpected staged paths.")
             git(dest, "commit", "-m", "Save GE2260 progress", "--only", "--", PLAN, LOG)
             head = git(dest, "rev-parse", "HEAD")
+    if not head:
+        raise ValueError("No local checkpoint created.")
+    if head != tip:
+        # Check new and retried commits alike. A first push must contain only
+        # one parentless study commit with exactly the expected two files.
+        parents = git(dest, "rev-list", "--parents", "-1", head).split()[1:]
+        changed = (git(dest, "diff", "--name-only", tip, head) if tip else
+                   git(dest, "ls-tree", "-r", "--name-only", head))
+        if (parents != ([tip] if tip else [])
+                or git(dest, "log", "-1", "--format=%s") != "Save GE2260 progress"
+                or not set(changed.splitlines()) <= ALLOWED
+                or git(dest, "status", "--porcelain", "--", PLAN, LOG)):
+            raise ValueError("Diverged progress or unrelated commits. Reconcile before sync.")
     files = set(git(dest, "ls-tree", "--name-only", head, "--", PLAN, LOG).splitlines())
     if files != ALLOWED:
         raise ValueError("Progress files missing from checkpoint.")
@@ -160,7 +179,7 @@ def sync(dest, repo):
         if git(dest, "rev-parse", f"{head}:{name}") != git(dest, "hash-object", "--no-filters", name):
             raise ValueError("Committed file differs from checkpoint. Check Git filters.")
     if tip != head:
-        git(dest, "push", "--no-follow-tags", "origin", "HEAD:refs/heads/main")
-    if git(dest, "ls-remote", "origin", "refs/heads/main").split()[0] != head:
+        git(dest, "push", "--no-follow-tags", "origin", f"{head}:refs/heads/main")
+    if git(dest, "ls-remote", "origin", "refs/heads/main").split() != [head, "refs/heads/main"]:
         raise ValueError("Could not confirm remote checkpoint.")
     return {"status": "verified on private main", "commit": head}

@@ -20,7 +20,7 @@ IDs start at b1. Plan version 1 maps every ID to a stable exercise. Preserve tha
 
 ## Privacy and failure handling
 
-The sync command checks the recorded owner, fetch and push URLs, active branch, GitHub account, push permission and private visibility. It compares remote history before pushing and verifies the remote tip afterwards. It accepts only the two schema-checked state files. A remote change can still race with a push. Ordinary Git fast-forward rules and the final tip check guard against overwriting new history. Resolve conflicts manually.
+The sync command checks the recorded owner, fetch and push URLs, active branch, GitHub account, push permission and private visibility. It compares remote history before pushing and verifies the remote tip afterwards. It accepts only the two schema-checked state files. An empty remote must return a successful empty ref listing. Only the two validated progress files may be in the first parentless commit. A remote change can still race with a push. Ordinary Git fast-forward rules and the final tip check guard against overwriting new history. Resolve conflicts manually.
 
 Run only in a trusted workspace with a dedicated student checkout. Git hooks, runtime permissions and remote configuration belong to the user. This helper does not sandbox other commands or guarantee privacy if repository settings change. No telemetry, embedded credentials, server, vector database or automatic upstream updater.
 

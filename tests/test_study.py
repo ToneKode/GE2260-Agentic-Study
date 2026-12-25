@@ -149,7 +149,8 @@ class SessionTests(Scratch):
         self.cli("next", "--demo", fail=True)
 
 
-class SyncTests(Scratch):
+class GitFixture(Scratch):
+    seed = True
     repo = "example/student"
     url = "https://github.com/example/student.git"
 
@@ -163,8 +164,9 @@ class SyncTests(Scratch):
         g(self.dest, "config", "user.email", "test@example.invalid")
         g(self.dest, "config", "user.name", "Fixture")
         g(self.dest, "remote", "add", "origin", str(self.remote))
-        g(self.dest, "commit", "--allow-empty", "-m", "Start")
-        g(self.dest, "push", "origin", "main")
+        if self.seed:
+            g(self.dest, "commit", "--allow-empty", "-m", "Start")
+            g(self.dest, "push", "origin", "main")
         self.plan = dict(version=1, days=14, minutes=15, anchors={}, repo=self.repo)
         storage.save(self.dest/storage.PLAN, storage.encode(self.plan))
         storage.save(self.dest/storage.LOG, "")
@@ -178,20 +180,7 @@ class SyncTests(Scratch):
             p.start()
             self.addCleanup(p.stop)
 
-    def test_only_progress_and_fresh_clone(self):
-        (self.dest/"private.pdf").write_text("untracked")
-        result = storage.sync(self.dest, self.repo)
-        self.assertEqual(storage.sync(self.dest, self.repo), result)
-        copy = self.base / "fresh"
-        storage.git(self.base, "clone", str(self.remote), str(copy))
-        self.assertEqual(set(storage.git(copy, "ls-files").splitlines()), storage.ALLOWED)
-        self.assertEqual(storage.load(copy), (self.plan, []))
-        storage.save(self.dest/storage.LOG, storage.encode({"id":"b1", "errors":["amount"]}))
-        storage.sync(self.dest, self.repo)
-        with self.assertRaisesRegex(ValueError, "Diverged"):
-            storage.sync(copy, self.repo)
-
-    def test_one_day_cold_replay(self):
+    def replay_day(self):
         for name in storage.ALLOWED:
             (self.dest/name).unlink()
         def run(*args):
@@ -201,11 +190,17 @@ class SyncTests(Scratch):
                     self.assertEqual(study.main(), 0)
             return json.loads(output.getvalue())
 
-        run("init", "--repo", self.repo, "--days", "1")
+        refs = storage.git(self.dest, "ls-remote", "--refs", "origin")
+        run("init", "--repo", self.repo, "--days", "1", "--minutes", "15")
+        self.assertEqual(storage.git(self.dest, "ls-remote", "--refs", "origin"), refs)
         source = self.base / "example.md"
         source.write_text("- 81 | pv | example\n- 92 | fv | example\n")
         run("import", str(source), "--verified")
         run("sync", "--repo", self.repo)
+        if not refs:
+            self.assertEqual(storage.git(self.remote, "rev-list", "--count", "main"), "1")
+            self.assertEqual(set(storage.git(self.remote, "ls-tree", "-r", "--name-only",
+                                             "main").splitlines()), storage.ALLOWED)
         cases = [("3", "800", "#81"), ("3", "1545.71", "#92"), ("2", "1731.79", "#81")]
         for i, (pin, amount, label) in enumerate(cases, 1):
             key = f"b{i}"
@@ -222,7 +217,7 @@ class SyncTests(Scratch):
         self.assertEqual(sum(r["correct"] for r in review), 2)
         self.assertEqual(review[0]["mistakes"], {"pin": 1, "amount": 1})
 
-    def test_failed_push_retry(self):
+    def retry_push(self):
         real = storage.git.side_effect
         def offline(dest, *args):
             if args[0] == "push":
@@ -234,6 +229,63 @@ class SyncTests(Scratch):
         storage.git.side_effect = real
         self.assertEqual(storage.sync(self.dest, self.repo)["commit"],
                          storage.git(self.remote, "rev-parse", "main"))
+
+
+class EmptySyncTests(GitFixture):
+    seed = False
+
+    def test_empty_one_day_cold_replay(self):
+        (self.dest / "unrelated.txt").write_text("never upload")
+        self.replay_day()
+
+    def test_empty_non_main_remote(self):
+        storage.git(self.dest, "commit", "--allow-empty", "-m", "Different branch")
+        storage.git(self.dest, "push", "origin", "HEAD:refs/heads/other")
+        with self.assertRaisesRegex(ValueError, "no main"):
+            storage.sync(self.dest, self.repo)
+
+    def test_empty_reject_unrelated_root(self):
+        (self.dest / "extra").write_text("unrelated")
+        storage.git(self.dest, "add", ".")
+        storage.git(self.dest, "commit", "-m", "Save GE2260 progress")
+        with self.assertRaisesRegex(ValueError, "unrelated commits"):
+            storage.sync(self.dest, self.repo)
+        self.assertFalse(storage.git(self.dest, "ls-remote", "--refs", "origin"))
+
+    def test_empty_listing_failure(self):
+        real = storage.git.side_effect
+        def offline(dest, *args):
+            if args[0] == "ls-remote":
+                raise ValueError("offline")
+            return real(dest, *args)
+        storage.git.side_effect = offline
+        with self.assertRaisesRegex(ValueError, "offline"):
+            storage.sync(self.dest, self.repo)
+        self.assertIsNone(storage.local_tip(self.dest))
+
+    def test_empty_failed_first_push_retry(self):
+        self.retry_push()
+
+
+class SyncTests(GitFixture):
+    def test_only_progress_and_fresh_clone(self):
+        (self.dest/"private.pdf").write_text("untracked")
+        result = storage.sync(self.dest, self.repo)
+        self.assertEqual(storage.sync(self.dest, self.repo), result)
+        copy = self.base / "fresh"
+        storage.git(self.base, "clone", str(self.remote), str(copy))
+        self.assertEqual(set(storage.git(copy, "ls-files").splitlines()), storage.ALLOWED)
+        self.assertEqual(storage.load(copy), (self.plan, []))
+        storage.save(self.dest/storage.LOG, storage.encode({"id":"b1", "errors":["amount"]}))
+        storage.sync(self.dest, self.repo)
+        with self.assertRaisesRegex(ValueError, "Diverged"):
+            storage.sync(copy, self.repo)
+
+    def test_one_day_cold_replay(self):
+        self.replay_day()
+
+    def test_failed_push_retry(self):
+        self.retry_push()
 
     def test_privacy_and_identity(self):
         self.assertFalse(storage.valid_repo(storage.PUBLIC))

@@ -12,7 +12,7 @@
 
 ## 跨裝置儲存
 
-1. 在 GitHub [建立個人儲存庫](https://github.com/new?name=my-study)，命名為 my-study，選擇 **Private**，勾選 **Add a README**。
+1. 在 GitHub [建立個人儲存庫](https://github.com/new?name=my-study)，命名為 my-study，選擇 **Private**，預設分支使用 main。如果工具支援空儲存庫，可以略過 **Add a README**，首次同步會建立 main。
 2. 按[環境指南](docs/setup.md)連接本項目和個人儲存庫。請 AI 先檢查 Python、Git 及 GitHub CLI 登入狀態。切勿在對話貼上密鑰。
 3. 在兩個儲存庫以外匯入獲准使用的公式表，按[匯入指南](docs/import.md)核對普通年金現值及終值的編號。只有編號會寫入溫習計劃。
 4. 將下方的 OWNER 換成你的 GitHub 用戶名稱，再輸入：

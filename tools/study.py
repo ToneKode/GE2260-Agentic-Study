@@ -44,7 +44,7 @@ def run(args):
             if any((d / ".git").exists() for d in (dest, *dest.parents)):
                 raise ValueError("Local demo must be outside Git. Use init --repo for sync.")
             dest.mkdir(mode=0o700, parents=True, exist_ok=True)
-        elif db.validate(dest, args.repo) != db.git(dest, "rev-parse", "HEAD"):
+        elif db.validate(dest, args.repo) != db.local_tip(dest):
             raise ValueError("Start with an up-to-date private checkout.")
         with db.lock(dest):
             if any((dest / f).exists() for f in db.ALLOWED):

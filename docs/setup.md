@@ -20,6 +20,8 @@ Run the commands from the public project. Replace OWNER and the path throughout.
 python3 tools/study.py --state ../my-study init --repo OWNER/my-study --days 14 --minutes 15
 ```
 
+A new private checkout on an unborn `main` branch works when the remote has no refs. Init only writes local progress files. The first sync creates one initial commit with only those files. If the remote already has other branches but no main, check the destination instead of creating a new branch. If another session created main while you were setting up, reopen the private checkout and check for existing state before continuing.
+
 Follow [formula import](import.md) before the first course question. Once imported, verify sync and begin.
 
 ```sh

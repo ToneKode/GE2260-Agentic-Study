@@ -12,7 +12,7 @@
 
 ## 跨设备保存
 
-1. 在 GitHub [新建个人仓库](https://github.com/new?name=my-study)，命名为 my-study，选择 **Private**，勾选 **Add a README**。
+1. 在 GitHub [新建个人仓库](https://github.com/new?name=my-study)，命名为 my-study，选择 **Private**，默认分支使用 main。若工具支持空仓库，可跳过 **Add a README**，首次同步会创建 main。
 2. 按[环境指南](docs/setup.md)连接本项目和个人仓库。请智能体先检查 Python、Git 和 GitHub CLI 登录状态。不要在聊天中粘贴密钥。
 3. 在两个仓库之外导入获准使用的公式表，按[导入指南](docs/import.md)核对普通年金现值和终值的编号。只有编号会写入学习计划。
 4. 将下方的 OWNER 换成你的 GitHub 用户名，然后发送：

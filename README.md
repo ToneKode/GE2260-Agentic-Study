@@ -31,7 +31,7 @@ Open the HTML locally. The pin and hop can be hidden for self-testing. A local d
 
 You need a GitHub account, a supported agent workspace, Python 3.10+, Git and an authenticated [GitHub CLI](https://cli.github.com/) in that workspace. Linking GitHub in the app may leave the CLI unauthenticated. Ask the agent to check before starting. Never paste a token in chat.
 
-1. [Create a repository](https://github.com/new?name=my-study) under your own account. Name it **my-study**, choose **Private** and enable **Add a README** so it has a `main` branch. Keep it dedicated to studying.
+1. [Create a repository](https://github.com/new?name=my-study) under your own account. Name it **my-study**, choose **Private** and use `main` as the default branch. **Add a README** is optional. If your agent can open an empty repo, its first verified sync creates `main`. Keep it dedicated to studying.
 2. Open a project with this public repository and your private one. Use [the setup guide for your agent](docs/setup.md). Keep public code and private progress in separate folders. No fork needed.
 3. Attach a permitted formula sheet outside Git. [Review your private transcription](docs/import.md). The tutor uses your term's labels.
 4. Send the message below. Replace OWNER with your GitHub username.

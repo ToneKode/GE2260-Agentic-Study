@@ -8,22 +8,19 @@ from decimal import InvalidOperation
 
 import evidence
 import finance
+import schedule
 import sheet
 import storage as db
 from timeline import render
 
 
-def by_topic(rows):
-    grouped = {}
-    for row in rows:
-        kind = finance.problem(int(row["id"][1:])-1)["kind"]
-        grouped.setdefault(kind, []).append(row)
-    return grouped
+by_topic = schedule.group
 
 
 def context(plan, rows):
     i = len(rows)
-    q = finance.problem(i)
+    choice = schedule.choice_at(plan, rows, i) if plan.get("version") == 2 else {}
+    q = schedule.problem(choice["question_id"]) if choice else finance.problem(i)
     kind = q["kind"]
     # Only bring forward evidence from comparable attempts. Never show the key.
     prior = by_topic(rows).get(kind, [])
@@ -37,7 +34,7 @@ def context(plan, rows):
     return {
         "id": f"b{i+1}", "day": i//3+1, "burst": i%3+1,
         "days_planned": plan["days"], "minutes": plan["minutes"], "topic": kind,
-        "history": history,
+        **choice, "history": history,
         "question": q["question"],
     }
 
@@ -45,8 +42,23 @@ def context(plan, rows):
 def debrief(plan, event, q):
     anchor, cue = sheet.TOPICS[q["kind"]]
     label = plan["anchors"].get(anchor)
-    return dict(event, **finance.solution(q), cue=cue, diagnostics=evidence.questions(event),
+    outcome = {key: value for key, value in event.items() if key != "next"}
+    return dict(outcome, **finance.solution(q), cue=cue, diagnostics=evidence.questions(event),
                 reference=f"#{label}" if label else "No verified sheet anchor")
+
+
+def review(rows):
+    reports = []
+    for kind, events in by_topic(rows).items():
+        report = {"topic": kind, "correct": sum(not r["errors"] for r in events),
+                  "attempts": len(events),
+                  "mistakes": dict(Counter(t for r in events for t in r["errors"])),
+                  "patterns": list(evidence.patterns(events))}
+        if "stage" in events[0]:
+            blind = [r for r in events if r["stage"] == "blind"]
+            report["blind"] = {"attempts": len(blind), "correct": sum(not r["errors"] for r in blind)}
+        reports.append(report)
+    return reports
 
 
 def run(args):
@@ -54,6 +66,8 @@ def run(args):
         return sheet.draft(args.source)
     dest = db.directory(args.state)
     if args.command == "init":
+        if args.exam_date is not None and not args.adaptive:
+            raise ValueError("Use --adaptive with --exam-date.")
         if args.local:
             if any((d / ".git").exists() for d in (dest, *dest.parents)):
                 raise ValueError("Local demo must be outside Git. Use init --repo for sync.")
@@ -65,9 +79,15 @@ def run(args):
                 raise ValueError("Already initialised. Use next to resume.")
             plan = dict(version=1, days=args.days, minutes=args.minutes, repo=args.repo, anchors={})
             db.check_plan(plan)
+            if args.adaptive:
+                schedule.initialise(plan, args.exam_date)
+                db.check_plan(plan)
             db.save(dest / db.PLAN, db.encode(plan))
             db.save(dest / db.LOG, "")
-            return {"mode": "demo until import", "storage": args.repo or "local", "synced": False}
+            result = {"mode": "demo until import", "storage": args.repo or "local", "synced": False}
+            if args.adaptive:
+                result.update(schedule="adaptive", days=plan["days"])
+            return result
     with db.lock(dest):
         plan, rows = db.load(dest)
         if args.command == "sync":
@@ -77,16 +97,12 @@ def run(args):
             db.save(dest / db.PLAN, db.encode(plan))
             return {"verified_by_student": plan["anchors"], "synced": False}
         if args.command == "review":
-            return [{"topic": kind, "correct": sum(not r["errors"] for r in events),
-                     "attempts": len(events),
-                     "mistakes": dict(Counter(t for r in events for t in r["errors"])),
-                     "patterns": list(evidence.patterns(events))}
-                    for kind, events in by_topic(rows).items()]
+            return review(rows)
         if args.command == "timeline":
             row = next((r for r in rows if r["id"] == args.id), None)
             if row is None:
                 raise ValueError("Grade that burst before showing its timeline.")
-            return render(finance.problem(int(args.id[1:])-1))
+            return render(schedule.recorded(row))
         if not plan["anchors"] and not args.demo:
             raise ValueError("Import a reviewed sheet before course mode, or pass --demo for practice.")
         if args.command == "next":
@@ -96,12 +112,27 @@ def run(args):
         i = next((i for i, row in enumerate(rows) if row["id"] == args.id), len(rows))
         if args.id != f"b{i+1}" or i >= plan["days"]*3:
             raise ValueError("Unexpected burst ID. Run next.")
-        q = finance.problem(i)
+        choice = None
+        if plan["version"] == 2:
+            choice = schedule.choice_at(plan, rows, i)
+            if args.question_id != choice["question_id"]:
+                raise ValueError("Adaptive grade needs the matching --question-id from next.")
+            q = schedule.problem(choice["question_id"])
+        else:
+            if args.question_id is not None:
+                raise ValueError("Fixed plans use only the burst ID.")
+            q = finance.problem(i)
         errors = finance.grade(q, args.pin, args.amount)
         event = {"id": args.id, "errors": errors}
         # Replays use exactly the evidence schema available at the original attempt.
         if i == len(rows) or "v" in rows[i]:
             event.update(v=2, evidence=evidence.observe(q, errors, args.pin, args.amount))
+        if choice:
+            event.update(v=3, question_id=choice["question_id"], stage=choice["stage"])
+            if i < len(rows):
+                event["next"] = rows[i]["next"]
+            else:
+                event["next"] = schedule.choose(plan, by_topic(rows + [event]), i+1, schedule.today())
         if i < len(rows):
             if event != rows[i]:
                 raise ValueError("Conflicting replay. Existing grade preserved.")
@@ -121,6 +152,8 @@ def main():
     mode.add_argument("--repo", metavar="OWNER/NAME")
     init.add_argument("--days", type=int, default=14)
     init.add_argument("--minutes", type=int, default=15, help="minutes per burst")
+    init.add_argument("--adaptive", action="store_true", help="Schedule from past grades in a new plan")
+    init.add_argument("--exam-date", help="Optional Hong Kong exam date YYYY-MM-DD for --adaptive")
     commands.add_parser("draft").add_argument("source")
     imp = commands.add_parser("import")
     imp.add_argument("source")
@@ -131,6 +164,7 @@ def main():
     commands.add_parser("next").add_argument("--demo", action="store_true")
     grade = commands.add_parser("grade")
     grade.add_argument("id")
+    grade.add_argument("--question-id", help="Required for adaptive plans. Copy question_id from next.")
     grade.add_argument("--pin", type=int, required=True)
     grade.add_argument("--amount", required=True)
     grade.add_argument("--demo", action="store_true")

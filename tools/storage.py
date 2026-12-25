@@ -9,6 +9,7 @@ from pathlib import Path
 
 import evidence
 import finance
+import schedule
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = "study-plan.json"
@@ -66,8 +67,11 @@ def valid_repo(name):
 
 
 def check_plan(p):
-    if (set(p) != {"version", "repo", "minutes", "days", "anchors"}
-            or type(p["version"]) is not int or p["version"] != 1
+    keys = {"version", "repo", "minutes", "days", "anchors"}
+    if isinstance(p, dict) and p.get("version") == 2:
+        keys.update(("exam_date", "first"))
+    if (not isinstance(p, dict) or set(p) != keys
+            or type(p["version"]) is not int or p["version"] not in (1, 2)
             or (p["repo"] is not None and not valid_repo(p["repo"]))
             or type(p["minutes"]) is not int or not 5 <= p["minutes"] <= 120
             or type(p["days"]) is not int or not 1 <= p["days"] <= 365
@@ -76,6 +80,10 @@ def check_plan(p):
             or any(type(n) is not int or not 1 <= n <= 999 for n in p["anchors"].values())
             or len(set(p["anchors"].values())) != len(p["anchors"])):
         raise ValueError("Invalid study plan. Check folder, version, days and minutes.")
+    if p["version"] == 2:
+        if p["exam_date"] is not None:
+            schedule.exam_day(p["exam_date"])
+        schedule.validate_choice(p, {}, 0, p["first"])
 
 
 def load(dest):
@@ -84,15 +92,31 @@ def load(dest):
     p = json.loads((dest / PLAN).read_text())
     check_plan(p)
     rows = [json.loads(line) for line in (dest / LOG).read_text().splitlines()]
+    if len(rows) > 3 * p["days"]:
+        raise ValueError("Too many attempts for this plan.")
+    groups = {}
     for i, event in enumerate(rows):
         if (not isinstance(event, dict) or event.get("id") != f"b{i+1}"
                 or event.get("errors") not in ([], ["pin"], ["amount"], ["pin", "amount"])):
             raise ValueError("Invalid event sequence. Check your private history.")
-        if set(event) == {"id", "errors"}:
+        keys = {"id", "errors", "v", "evidence"}
+        if p["version"] == 2:
+            choice = schedule.choice_at(p, rows, i)
+            if (set(event) != keys | {"question_id", "stage", "next"}
+                    or type(event["v"]) is not int or event["v"] != 3
+                    or event["question_id"] != choice["question_id"]
+                    or event["stage"] != choice["stage"]):
+                raise ValueError("Invalid adaptive attempt or question ID.")
+            q = schedule.problem(choice["question_id"])
+            groups.setdefault(q["kind"], []).append(event)
+            schedule.validate_choice(p, groups, i+1, event["next"])
+        elif set(event) == {"id", "errors"}:
             continue
-        if (set(event) != {"id", "errors", "v", "evidence"}
-                or type(event["v"]) is not int or event["v"] != 2
-                or not evidence.valid(finance.problem(i), event["errors"], event["evidence"])):
+        elif set(event) == keys and type(event["v"]) is int and event["v"] == 2:
+            q = finance.problem(i)
+        else:
+            raise ValueError("Invalid attempt version. Check your private history.")
+        if not evidence.valid(q, event["errors"], event["evidence"]):
             raise ValueError("Invalid attempt version or evidence. Check your private history.")
     return p, rows
 
@@ -161,6 +185,10 @@ def sync(dest, repo):
     tip = validate(dest, repo)
     tracked = tip and git(dest, "ls-tree", "--name-only", tip, "--", LOG)
     if tracked:
+        old_plan = json.loads(git(dest, "show", f"{tip}:{PLAN}"))
+        if 2 in (old_plan["version"], plan["version"]):
+            if old_plan | {"anchors": plan["anchors"]} != plan:
+                raise ValueError("Cannot change a synced adaptive schedule.")
         prior = git(dest, "show", f"{tip}:{LOG}").splitlines()
         if prior != [encode(event).strip() for event in events[:len(prior)]]:
             raise ValueError("Diverged history. Earlier attempts must stay unchanged.")

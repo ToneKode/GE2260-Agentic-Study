@@ -6,6 +6,7 @@ The public checkout contains deterministic Python, Markdown and no user data. An
 |---|---|
 | `tools/study.py` | CLI, 3 bursts per study day, cold resume, bounded recent evidence, debrief |
 | `tools/evidence.py` | Decimal comparisons, observation codes, follow-up questions and derived recovery trends |
+| `tools/schedule.py` | Adaptive order, study mode and versioned Chapter 3 exercise IDs |
 | `tools/finance.py` | Decimal arithmetic, deterministic questions, independent cash-flow and closed-form results |
 | `tools/sheet.py` | Draft extraction and reviewed number mapping. No stored source text |
 | `tools/storage.py` | Plan validation, append-only event semantics, local locking and verified Git sync |
@@ -21,6 +22,23 @@ The private checkout still has two progress files. `study-plan.json` version 1 f
 ```
 
 A crash before grading regenerates the question. A crash after grading resumes at the next ID. Replays compare the recorded outcome, including ordered evidence on v2 rows. A conflict cannot replace a saved result. Earlier rows retain their exact bytes. Legacy attempts have no detailed evidence, even if replayed. Update every device before grading since older checkouts reject v2 rows.
+
+## Adaptive plans
+
+Opt in with `init --adaptive`. A version 2 plan adds an optional `exam_date` and a `first` selection. Keep the default version 1 plan and its exercise mapping frozen. There is no in-place conversion.
+
+The burst ID identifies a slot in the log. A separate `question_id` identifies the exact exercise. For example, `t2-due-2` is the second visit to annuities due in the regular bank. The short bank uses `t2s` for bursts under ten minutes. Each ID fixes the topic, cash flows, dates and rate. Both banks vary landing dates across visits. Keep the generators and scheduling policy versioned together. Future changes that could affect replay need a new version.
+
+A selection stores the question ID, practice stage and scheduling reason. Each v3 attempt includes the four v2 fields plus the assigned `question_id`, `stage` and the following selection in `next` (null at completion). The grade and successor are saved in one atomic replacement. The first selection is already saved at init. Reading `next` never writes a cursor. Replays use the saved successor. Grading, evidence checks, review and timelines use the selected question. The debrief omits the upcoming selection.
+
+### Selection policy
+
+1. Cover all three topics. Exclude the immediately preceding topic. Revisit a topic by the fifth slot after its last attempt.
+2. Among eligible topics prioritise a repeat of a numerical match from either of the previous two same-topic attempts, then any recent miss on the latest attempt, then a correct retry needing another check. In final practice, topics last attempted open book also qualify for this last priority.
+3. Break ties by longest time since practice, then the fixed order of deferred receipts, deposits starting today and loan balances.
+4. Start open book. A correct attempt moves the next visit to blind practice. A miss returns it to open book. The final planned day and selections within two days of the exam use blind practice throughout. See [setup](docs/setup.md#adaptive-practice) for calendar handling.
+
+Only init and new grades consult the Hong Kong date. Validation checks the selection against the history prefix and permissible practice windows without reading the current date. It cannot attest to the historical time. Crossing midnight, re-importing formula anchors or retrying a grade cannot change the saved selection. Sync protects prior rows and the original adaptive plan except for reviewed anchors. These scheduling thresholds are teaching heuristics.
 
 ## Observations and recovery
 

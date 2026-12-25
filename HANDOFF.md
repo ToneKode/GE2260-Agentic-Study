@@ -6,6 +6,8 @@ Sprint 2.1 uses a [synthetic context experiment](docs/context.md). Codex passed 
 
 Run `python3 -B -m unittest discover -s tests -v` from the root. The suite is offline. Temporary Git repositories exercise real commits, pushes, conflicts and fresh clones with simulated GitHub checks. Use [live acceptance](docs/antigravity.md) separately.
 
-Sprint 2.2 adds numerical observations to newly graded rows. Keep the plan at v1, the original question mapping and both file names. Update the public checkout on all study devices before grading. Mixed histories work with this release. Earlier readers reject v2 attempts. Never backfill guesses or use private exports as fixtures.
+Sprint 2.2 adds numerical observations to newly graded rows. Keep the original v1 question mapping and both file names. Update the public checkout on all study devices before grading. Mixed histories work with this release. Earlier readers reject v2 attempts. Never backfill guesses or use private exports as fixtures.
 
-Next, evaluate the targeted follow-ups, including ambiguous matches and correct retries. For reproducible input sizes run `python3 -B tools/context_probe.py baseline --evidence`. Keep adaptive ordering separate until interrupted exercises have stable identities. Public development changes go directly to main under the current maintainer workflow.
+Sprint 2.3 adds [opt-in adaptive practice](docs/setup.md#adaptive-practice) on new plans. Plan v2 and attempt v3 save the exercise choice before display. Keep the original acceptance runs on fixed plans. The adaptive path has offline synthetic coverage including push retry and fresh clones. Live adaptive acceptance and learning outcomes remain open.
+
+Next, evaluate the targeted follow-ups, including ambiguous matches and correct retries. For reproducible input sizes run `python3 -B tools/context_probe.py baseline --evidence`. Preserve the versioned exercise IDs when extending generation. Public development changes go directly to main under the current maintainer workflow.

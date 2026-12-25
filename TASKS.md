@@ -24,13 +24,17 @@
 - [x] Generate recovery summaries and pass one recent observation to the tutor
 - [x] Group review by exercise topic instead of assuming every third attempt
 - [ ] Test guided debriefs and review summaries with first-time learners
-- [ ] Design stable question identity for adaptive scheduling and reproducible generation
+- [x] Persist adaptive selections before display and preserve v1 identity
+- [x] Use recurrence, recovery, spacing, time, exam proximity and practice mode for new adaptive plans
+- [x] Test interrupted grades, fresh clones, replay and reordered timelines offline
+- [ ] Evaluate adaptive tutoring with students, including blind retries and workload near exams
+- [ ] Explore original question wording within the versioned Python constraints
 
 ## After the pilot
 
 - [ ] Verify private persistence on Codex when a suitable disposable environment is available.
 - [ ] Check onboarding with a first-time student using English or Chinese instructions.
-- [ ] Expand the Chapter 3 question set and adapt the review sequence using evidence.
+- [ ] Expand the Chapter 3 question set beyond the three current topics.
 - [ ] Extend original revision notes, scoped imports and verified exercises to more chapters.
 - [ ] Audit public content and ship a tested release.
 - [ ] After initial development, revisit [CityUHK-Hub contribution rules](https://github.com/Warpshlczy/CityUHK-Hub/blob/main/CONTRIBUTING.md) for a future listing. No submission during Sprint 1.

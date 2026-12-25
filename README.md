@@ -27,6 +27,16 @@ python3 tools/study.py --state ../ge-demo review
 
 Open the HTML locally. The pin and hop can be hidden for self-testing. A local demo survives only while its folder exists.
 
+## Try adaptive practice
+
+Start a new plan with this message if you want more practice on topics you miss.
+
+> Read AGENTS.md. Start a new local adaptive GE2260 demo outside Git for 14 days, 15 minutes per burst. Give me one question at a time. Tell me when to try without notes. Keep it local.
+
+You will try each topic once before the order changes. After a miss, you practise at least one other topic before returning to it with a new question. Every five consecutive questions cover all three topics. The final study day uses blind practice. You can give the tutor your exam date to bring that forward. See [adaptive setup](docs/setup.md#adaptive-practice) for the exact rules and commands.
+
+Existing plans keep their original order. Use a separate folder for a new demo.
+
 ## Review mistakes
 
 Ask “What keeps tripping me up?” after a few rounds. The tutor can spot patterns such as a result that matches the value before the last interest period. It asks how you worked it out and tracks later correct attempts on the same topic. Your progress stores short numerical observation codes alongside grades. It omits typed answers and explanations.
@@ -52,7 +62,7 @@ You need a GitHub account, a supported agent workspace, Python 3.10+, Git and an
 
 ## Scope and development
 
-The engine schedules three question types per study day and varies their numbers. A study day is three completed bursts, independent of calendar dates. The agent adapts follow-up questions to recent mistakes. Python checks the pin and final amount. Use it for revision and follow your course's AI rules.
+A study day is three completed bursts. The default plan rotates through the three topics in order. Adaptive plans can revisit a topic within the same day. The agent adapts follow-up questions to recent mistakes. Python checks the pin and final amount. Use it for revision and follow your course's AI rules.
 
 Run `python3 -m unittest discover -s tests -v` from the root. No network or third-party Python packages required.
 

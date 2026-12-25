@@ -27,16 +27,20 @@ def problem(i):
     r = D(3 + i % 4) / 100
     n = 3 + (i + i//3) % 3
     kind = ("deferred", "due", "balance")[i % 3]
+    return annuity(kind, p, r, n, 2)
+
+
+def annuity(kind, p, r, n, offset):
     if kind == "deferred":
-        first, target, pin = 3, 0, 2
-        question = f"Receive HK${p} each year at t=3 through t={n+2}. Find its value today."
+        first, target, pin = offset+1, 0, offset
+        question = f"Receive HK${p} each year at t={first} through t={n+offset}. Find its value today."
     elif kind == "due":
         first, target, pin = 0, n, n-1
         question = f"Deposit HK${p} at t=0 through t={n-1} each year. Find the account value at t={n}."
     else:
-        first, target, pin = 3, 2, 2
-        question = (f"A loan has {n+2} annual payments of HK${p} starting at t=1. "
-                    "What balance remains immediately after payment 2?")
+        first, target, pin = offset+1, offset, offset
+        question = (f"A loan has {n+offset} annual payments of HK${p} starting at t=1. "
+                    f"What balance remains immediately after payment {offset}?")
     return dict(kind=kind, p=p, rate=r, n=n, first=first, target=target, pin=pin,
                 question=f"{question} Effective annual rate {r*100:.0f}%. "
                          "Give the formula landing tick (before moving to the target) "

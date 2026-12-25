@@ -7,6 +7,9 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
+import evidence
+import finance
+
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = "study-plan.json"
 LOG = "attempts.jsonl"
@@ -42,11 +45,19 @@ def encode(obj):
 
 def save(path, data):
     # Replace atomically so a stopped process cannot leave half a JSON record.
-    with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False, encoding="utf8") as f:
-        f.write(data)
+    with tempfile.NamedTemporaryFile("wb", dir=path.parent, delete=False) as f:
+        f.write(data.encode() if isinstance(data, str) else data)
         f.flush()
         os.fsync(f.fileno())
     os.replace(f.name, path)
+
+
+def append_event(dest, event):
+    # Under the study lock, keep the exact bytes of the previously validated log.
+    path = dest / LOG
+    prior = path.read_bytes()
+    separator = b"\n" if prior and not prior.endswith(b"\n") else b""
+    save(path, prior + separator + encode(event).encode())
 
 
 def valid_repo(name):
@@ -74,9 +85,15 @@ def load(dest):
     check_plan(p)
     rows = [json.loads(line) for line in (dest / LOG).read_text().splitlines()]
     for i, event in enumerate(rows):
-        if (set(event) != {"id", "errors"} or event["id"] != f"b{i+1}"
-                or event["errors"] not in ([], ["pin"], ["amount"], ["pin", "amount"])):
+        if (not isinstance(event, dict) or event.get("id") != f"b{i+1}"
+                or event.get("errors") not in ([], ["pin"], ["amount"], ["pin", "amount"])):
             raise ValueError("Invalid event sequence. Check your private history.")
+        if set(event) == {"id", "errors"}:
+            continue
+        if (set(event) != {"id", "errors", "v", "evidence"}
+                or type(event["v"]) is not int or event["v"] != 2
+                or not evidence.valid(finance.problem(i), event["errors"], event["evidence"])):
+            raise ValueError("Invalid attempt version or evidence. Check your private history.")
     return p, rows
 
 

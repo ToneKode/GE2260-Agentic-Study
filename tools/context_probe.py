@@ -5,6 +5,8 @@ import json
 import secrets
 import sys
 
+import evidence
+import finance
 import storage as db
 import study
 
@@ -21,14 +23,21 @@ def packet(ctx, swarm=False):
     return PROMPT.format(rules=rules) + json.dumps(ctx, ensure_ascii=False)
 
 
-def baseline():
-    """Reproduce the 14-day extremes without touching any progress files."""
+def baseline(with_evidence=False):
+    """Reproduce two 14-day schedules without touching any progress files."""
     for errors in ([], ["pin", "amount"]):
         rows = []
-        for _ in range(42):
+        for i in range(42):
             ctx = study.context({"days": 14, "minutes": 15}, rows)
             yield packet(ctx)
-            rows.append({"id": ctx["id"], "errors": errors})
+            event = {"id": ctx["id"], "errors": errors}
+            if with_evidence:
+                event.update(v=2, evidence=[])
+                if errors:
+                    q = finance.problem(i)
+                    extra = finance.stream(q["p"], q["rate"], q["n"]+1, q["first"], q["target"])
+                    event["evidence"] = evidence.observe(q, errors, q["first"], finance.money(extra))
+            rows.append(event)
 
 
 def digest(value):
@@ -97,7 +106,8 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("baseline", help="Print synthetic tutor messages as JSON lines")
+    bench = commands.add_parser("baseline", help="Print synthetic tutor messages as JSON lines")
+    bench.add_argument("--evidence", action="store_true", help="Include repeated v2 matches")
     demo = argparse.ArgumentParser(add_help=False)
     demo.add_argument("--state", required=True, help="Dedicated local demo folder")
     commands.add_parser("start", parents=[demo])
@@ -109,7 +119,7 @@ def main():
     sub.add_argument("--next", nargs=2, metavar=("ID", "TOPIC"), required=True)
     args = parser.parse_args()
     if args.command == "baseline":
-        for message in baseline():
+        for message in baseline(args.evidence):
             print(json.dumps(message))
         return 0
     try:

@@ -85,4 +85,6 @@ One synthetic Codex Cloud run using native delegation against v1 (`805fda7`) use
 
 Reproduce the 14-day baseline with `python3 -B tools/context_probe.py baseline`. It prints 84 JSON strings, first 42 successes, then a separate run with both errors every time. Decode each line before counting. Split at the first newline to measure just the question JSON. The totals were 7,630 and 8,020 message tokens using `js-tiktoken` 1.0.21 with `o200k_base` offline. No tokenizer is required by the study engine.
 
+For the Sprint 2.2 comparison use `python3 -B tools/context_probe.py baseline --evidence`. It repeats the same schedules with v2 rows. Every miss uses the first payment as the pin and adds one extra payment at the end. The default Codex messages measured 663–795 bytes and 179–215 tokens, totalling 7,630 and 8,839 tokens respectively for the success and error runs. AGY's optional messaging instruction is excluded.
+
 For host benchmarking, record coordinator and child input tokens separately, including instructions, tools, prior turns and repeated retrieval. Record cached usage separately where available. Mark unavailable counters as unknown. These text counts exclude host overhead and cannot establish compliance with the provisional 4,400-token initial input target.

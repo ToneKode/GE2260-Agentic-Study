@@ -27,6 +27,12 @@ python3 tools/study.py --state ../ge-demo review
 
 Open the HTML locally. The pin and hop can be hidden for self-testing. A local demo survives only while its folder exists.
 
+## Review mistakes
+
+Ask “What keeps tripping me up?” after a few rounds. The tutor can spot patterns such as a result that matches the value before the last interest period. It asks how you worked it out and tracks later correct attempts on the same topic. Your progress stores short numerical observation codes alongside grades. It omits typed answers and explanations.
+
+If you use multiple devices, update the public teaching project everywhere before your next grade. This version reads old attempts. Earlier versions cannot read new attempts.
+
 ## Study across devices
 
 You need a GitHub account, a supported agent workspace, Python 3.10+, Git and an authenticated [GitHub CLI](https://cli.github.com/) in that workspace. Linking GitHub in the app may leave the CLI unauthenticated. Ask the agent to check before starting. Never paste a token in chat.
@@ -46,7 +52,7 @@ You need a GitHub account, a supported agent workspace, Python 3.10+, Git and an
 
 ## Scope and development
 
-The engine schedules three question types per study day and varies their numbers. A study day is three completed bursts, independent of calendar dates. The agent can adapt hints to recent mistakes. The pilot checks the pin and final amount, not a full written solution. Use it for revision and follow your course's AI rules.
+The engine schedules three question types per study day and varies their numbers. A study day is three completed bursts, independent of calendar dates. The agent adapts follow-up questions to recent mistakes. Python checks the pin and final amount. Use it for revision and follow your course's AI rules.
 
 Run `python3 -m unittest discover -s tests -v` from the root. No network or third-party Python packages required.
 

@@ -6,10 +6,19 @@ import sys
 from collections import Counter
 from decimal import InvalidOperation
 
+import evidence
 import finance
 import sheet
 import storage as db
 from timeline import render
+
+
+def by_topic(rows):
+    grouped = {}
+    for row in rows:
+        kind = finance.problem(int(row["id"][1:])-1)["kind"]
+        grouped.setdefault(kind, []).append(row)
+    return grouped
 
 
 def context(plan, rows):
@@ -17,13 +26,18 @@ def context(plan, rows):
     q = finance.problem(i)
     kind = q["kind"]
     # Only bring forward evidence from comparable attempts. Never show the key.
-    prior = [row for j, row in enumerate(rows) if finance.problem(j)["kind"] == kind]
+    prior = by_topic(rows).get(kind, [])
     recent = prior[-3:]
+    history = {"attempts": len(prior), "recent_correct": sum(not e["errors"] for e in recent),
+               "recent_errors": dict(Counter(tag for e in recent for tag in e["errors"]))}
+    focus = next(evidence.patterns(prior), None)
+    if (focus and focus["last"] in {e["id"] for e in recent}
+            and focus["status"] != "recovery_reinforced"):
+        history["focus"] = {key: focus[key] for key in ("evidence", "status")}
     return {
         "id": f"b{i+1}", "day": i//3+1, "burst": i%3+1,
         "days_planned": plan["days"], "minutes": plan["minutes"], "topic": kind,
-        "history": {"attempts": len(prior), "recent_correct": sum(not e["errors"] for e in recent),
-                    "recent_errors": dict(Counter(tag for e in recent for tag in e["errors"]))},
+        "history": history,
         "question": q["question"],
     }
 
@@ -31,7 +45,7 @@ def context(plan, rows):
 def debrief(plan, event, q):
     anchor, cue = sheet.TOPICS[q["kind"]]
     label = plan["anchors"].get(anchor)
-    return dict(event, **finance.solution(q), cue=cue,
+    return dict(event, **finance.solution(q), cue=cue, diagnostics=evidence.questions(event),
                 reference=f"#{label}" if label else "No verified sheet anchor")
 
 
@@ -65,8 +79,9 @@ def run(args):
         if args.command == "review":
             return [{"topic": kind, "correct": sum(not r["errors"] for r in events),
                      "attempts": len(events),
-                     "mistakes": dict(Counter(t for r in events for t in r["errors"]))}
-                    for j, kind in enumerate(sheet.TOPICS) if (events := rows[j::3])]
+                     "mistakes": dict(Counter(t for r in events for t in r["errors"])),
+                     "patterns": list(evidence.patterns(events))}
+                    for kind, events in by_topic(rows).items()]
         if args.command == "timeline":
             row = next((r for r in rows if r["id"] == args.id), None)
             if row is None:
@@ -82,12 +97,16 @@ def run(args):
         if args.id != f"b{i+1}" or i >= plan["days"]*3:
             raise ValueError("Unexpected burst ID. Run next.")
         q = finance.problem(i)
-        event = {"id": args.id, "errors": finance.grade(q, args.pin, args.amount)}
+        errors = finance.grade(q, args.pin, args.amount)
+        event = {"id": args.id, "errors": errors}
+        # Replays use exactly the evidence schema available at the original attempt.
+        if i == len(rows) or "v" in rows[i]:
+            event.update(v=2, evidence=evidence.observe(q, errors, args.pin, args.amount))
         if i < len(rows):
             if event != rows[i]:
                 raise ValueError("Conflicting replay. Existing grade preserved.")
             return dict(debrief(plan, event, q), status="already recorded")
-        db.save(dest / db.LOG, "".join(map(db.encode, rows+[event])))
+        db.append_event(dest, event)
         return dict(debrief(plan, event, q), status="saved locally", synced=False)
 
 

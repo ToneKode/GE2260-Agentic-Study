@@ -101,6 +101,14 @@ class ProbeTests(unittest.TestCase):
         self.cli("start", fail=True)
         self.assertFalse(self.guard.exists())
 
+    def test_evidence_baseline(self):
+        messages = list(probe.baseline(with_evidence=True))
+        self.assertEqual(len(messages), 84)
+        for i, message in enumerate(messages):
+            ctx = json.loads(message.split("\n", 1)[1])
+            self.assertEqual("focus" in ctx["history"], i >= 45)
+            self.assertLess(len(message.encode()), 800)
+
     def test_bounded_messages(self):
         messages = list(probe.baseline())
         self.assertEqual(len(messages), 84)

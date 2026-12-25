@@ -116,6 +116,30 @@ class SessionTests(Scratch):
         self.assertEqual(sum(r["correct"] for r in json.loads(self.cli("review"))), 2)
         self.assertEqual(len(storage.load(self.dest)[1]), 3)
 
+    def test_v1_replay_then_new_observation(self):
+        self.cli("init", "--local")
+        log = self.dest / storage.LOG
+        prefix = b'{"errors":["pin","amount"],"id":"b1"}\n'
+        log.write_bytes(prefix)
+        replay = json.loads(self.cli("grade", "b1", "--pin", "3", "--amount", "800", "--demo"))
+        self.assertEqual(replay["diagnostics"], [])
+        self.assertEqual(log.read_bytes(), prefix)
+        command = ("grade", "b2", "--pin", "3", "--amount", "1486.26", "--demo")
+        grade = json.loads(self.cli(*command))
+        self.assertEqual(grade["diagnostics"][0]["possible"], "TVM.HOP.OMITTED")
+        self.assertTrue(grade["diagnostics"][0]["ask"].endswith("?"))
+        new = {"id": "b2", "errors": ["amount"], "v": 2, "evidence": ["amount_at_subtotal"]}
+        expected = prefix + storage.encode(new).encode()
+        self.assertEqual(log.read_bytes(), expected)
+        self.assertIn("already recorded", self.cli(*command))
+        self.assertIn("Conflicting replay", self.cli("grade", "b2", "--pin", "3",
+                                                   "--amount", "1429.10", "--demo", fail=True))
+        self.assertEqual(log.read_bytes(), expected)
+        self.assertEqual(json.loads(self.cli("next", "--demo"))["id"], "b3")
+        legacy, current = json.loads(self.cli("review"))
+        self.assertEqual(legacy["patterns"], [])
+        self.assertEqual(current["patterns"][0]["matches"], 1)
+
     def test_import_is_private(self):
         self.cli("init", "--local")
         path = self.base/"sheet.md"
@@ -315,6 +339,42 @@ class SyncTests(GitFixture):
             else:
                 with self.assertRaisesRegex(ValueError, "Earlier attempts"):
                     storage.sync(self.dest, self.repo)
+
+    def test_mixed_history_survives_sync_and_clone(self):
+        log = self.dest / storage.LOG
+        old = storage.encode({"id": "b1", "errors": []})
+        storage.save(log, old)
+        storage.sync(self.dest, self.repo)
+        self.cli("grade", "b2", "--pin", "3", "--amount", "1486.26", "--demo")
+        self.cli("grade", "b3", "--pin", "2", "--amount", "1731.79", "--demo")
+        self.cli("grade", "b4", "--pin", "2", "--amount", "1387.77", "--demo")
+        self.assertTrue(log.read_bytes().startswith(old.encode()))
+        review, question = self.cli("review"), self.cli("next", "--demo")
+        self.assertEqual(json.loads(question)["history"]["focus"]["evidence"], "amount_at_subtotal")
+        self.retry_push()
+        self.dest = self.base / "copy"
+        storage.git(self.base, "clone", str(self.remote), str(self.dest))
+        self.assertEqual(set(storage.git(self.dest, "ls-files").splitlines()), storage.ALLOWED)
+        self.assertEqual(self.cli("review"), review)
+        self.assertEqual(self.cli("next", "--demo"), question)
+        self.assertEqual((self.dest/storage.LOG).read_bytes(), log.read_bytes())
+        storage.save(log, log.read_text().replace("amount_at_subtotal", "amount_reverse_hop"))
+        with self.assertRaisesRegex(ValueError, "Earlier attempts"):
+            storage.sync(log.parent, self.repo)
+
+    def test_reject_invalid_evidence_before_remote_access(self):
+        event = dict(id="b1", errors=["pin"], v=2, evidence=["pin_at_target"])
+        for change in ({"v": True}, {"v": 2.0}, {"v": 3}, {"answer": "0"},
+                       {"hypotheses": []}, {"evidence": ["private text"]},
+                       {"evidence": ["pin_at_target"]*2}, {"evidence": "pin_at_target"},
+                       {"evidence": ["pin_at_target", "pin_at_first_payment"]},
+                       {"errors": []}, {"errors": ["amount"]},
+                       {"errors": ["amount"], "evidence": ["amount_includes_paid"]}):
+            with self.subTest(change=change):
+                storage.save(self.dest/storage.LOG, storage.encode(event | change))
+                with self.assertRaisesRegex(ValueError, "Invalid attempt"):
+                    storage.sync(self.dest, self.repo)
+        storage.private_owner.assert_not_called()
 
     def test_unsafe_payload(self):
         self.plan["source"] = "must not be uploaded"

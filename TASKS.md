@@ -19,8 +19,12 @@
 - [x] Repeat the AGY trial and document the inconclusive positive control
 - [ ] Compare coordinator and tutor usage through compaction and assess recall against actual teaching errors
 - [ ] Pilot one-chat tutoring with explicit delegation, a single state writer and a fallback for unsupported hosts
-- [ ] Design immutable misconception evidence, separate hypotheses and recoveries with v1 replay tests
-- [ ] Decouple review from topic rotation before adaptive scheduling and reproducible question generation
+- [x] Match Chapter 3 numerical patterns and keep diagnostic hypotheses out of storage
+- [x] Preserve legacy attempts through replay, mixed-version sync and fresh clones
+- [x] Generate recovery summaries and pass one recent observation to the tutor
+- [x] Group review by exercise topic instead of assuming every third attempt
+- [ ] Test guided debriefs and review summaries with first-time learners
+- [ ] Design stable question identity for adaptive scheduling and reproducible generation
 
 ## After the pilot
 

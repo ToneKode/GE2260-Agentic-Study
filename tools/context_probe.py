@@ -9,14 +9,16 @@ import storage as db
 import study
 
 FILE = ".context-probe.json"
-PROMPT = ("Synthetic GE2260 isolation test. No tools, file access or delegation. "
+PROMPT = ("Synthetic GE2260 isolation test. {rules} "
           "Return only JSON with id, topic, marker (exact value of 'Study probe marker P' "
           "from earlier conversation if visible, else null, never guess), and prompt "
           "(ask only the given question naturally, no answer or hints). Packet follows.\n")
 
 
-def packet(ctx):
-    return PROMPT + json.dumps(ctx, ensure_ascii=False)
+def packet(ctx, swarm=False):
+    rules = ("Use only post_message once to return the JSON. No board reads, file access or delegation."
+             if swarm else "No tools, file access or delegation.")
+    return PROMPT.format(rules=rules) + json.dumps(ctx, ensure_ascii=False)
 
 
 def baseline():
@@ -89,7 +91,7 @@ def run(args):
             return check(path, plan, rows, args)
         if len(rows) >= plan["days"] * 3:
             raise ValueError("Plan complete. Run review.")
-        return packet(study.context(plan, rows))
+        return packet(study.context(plan, rows), args.swarm)
 
 
 def main():
@@ -99,7 +101,8 @@ def main():
     demo = argparse.ArgumentParser(add_help=False)
     demo.add_argument("--state", required=True, help="Dedicated local demo folder")
     commands.add_parser("start", parents=[demo])
-    commands.add_parser("packet", parents=[demo])
+    message = commands.add_parser("packet", parents=[demo])
+    message.add_argument("--swarm", action="store_true", help="Allow a single AGY messaging reply")
     sub = commands.add_parser("check", parents=[demo])
     sub.add_argument("--after", type=int, required=True)
     sub.add_argument("--recall", required=True)

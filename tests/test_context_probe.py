@@ -78,7 +78,11 @@ class ProbeTests(unittest.TestCase):
         self.cli("start", fail=True)
         message = self.cli("packet")
         self.assertEqual(message, self.cli("packet"))
-        ctx = json.loads(message.removeprefix(probe.PROMPT))
+        self.assertIn("No tools", message)
+        swarm = self.cli("packet", "--swarm")
+        self.assertIn("only post_message once", swarm)
+        self.assertEqual(swarm.splitlines()[1:], message.splitlines()[1:])
+        ctx = json.loads(message.split("\n", 1)[1])
         self.assertEqual(ctx["id"], "b4")
         self.assertEqual(ctx["history"]["recent_errors"], {"pin": 1})
         self.assertFalse(self.guard.exists())
@@ -101,7 +105,7 @@ class ProbeTests(unittest.TestCase):
         messages = list(probe.baseline())
         self.assertEqual(len(messages), 84)
         for i, message in enumerate(messages):
-            ctx = json.loads(message.removeprefix(probe.PROMPT))
+            ctx = json.loads(message.split("\n", 1)[1])
             self.assertEqual(ctx["id"], f"b{i%42+1}")
             self.assertEqual(set(ctx), {"id", "day", "burst", "days_planned", "minutes",
                                         "topic", "history", "question"})

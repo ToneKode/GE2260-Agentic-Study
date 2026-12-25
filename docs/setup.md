@@ -6,9 +6,10 @@ Treat the public checkout as read-only and use a dedicated personal private chec
 |---|---|
 | [Antigravity Remote](https://antigravity.google/docs/remote-agents/) | In a personal remote project, add both GitHub repositories under Resources. If the public one isn't offered, use a trusted release checkout or a ZIP in a separate folder. Start by asking the agent to read the public AGENTS.md. |
 | [Codex](https://help.openai.com/en/articles/20001545-using-codex-cloud) | Include both checkouts in the environment. Locally, open the teaching checkout with `codex --add-dir ../my-study` after cloning both. |
-| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/index.zh.md) | Open the public folder as the main workspace. Use Edit workspace to add the private checkout. The Git panel can show just the main folder. The helper selects the private path explicitly. |
 
-These are setup targets. Test your environment before relying on cloud persistence. If a host checks out a temporary branch, rewrites origin to a proxy or restricts pushes, use a local demo. Do not disable host controls to make sync work.
+These are the two active setup targets. Antigravity passed the original private progress trial. Full Codex cloud persistence is still unverified. Both can use the local demo without signing in to GitHub. Use one conversation and one writer by default. [Delegation tests](context.md) are optional maintainer work.
+
+Test your environment before relying on cloud persistence. If a host checks out a temporary branch, rewrites origin to a proxy or restricts pushes, use a local demo. Do not disable host controls to make sync work.
 
 ## First run for agents
 

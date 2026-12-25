@@ -16,7 +16,7 @@
 - [x] Run a [synthetic Codex isolation trial](docs/context.md) with an inherited-history control
 - [x] Prototype one-time recall checks and next-burst predictions in local demos
 - [x] Measure the 14-day synthetic message baseline
-- [ ] Repeat the isolation trial on AGY and DSH and document missing capabilities
+- [x] Repeat the AGY trial and document the inconclusive positive control
 - [ ] Compare coordinator and tutor usage through compaction and assess recall against actual teaching errors
 - [ ] Pilot one-chat tutoring with explicit delegation, a single state writer and a fallback for unsupported hosts
 - [ ] Design immutable misconception evidence, separate hypotheses and recoveries with v1 replay tests
@@ -24,7 +24,7 @@
 
 ## After the pilot
 
-- [ ] Run equivalent tests on Codex and DeepSeek Harness. Evaluate Qoder separately.
+- [ ] Verify private persistence on Codex when a suitable disposable environment is available.
 - [ ] Check onboarding with a first-time student using English or Chinese instructions.
 - [ ] Expand the Chapter 3 question set and adapt the review sequence using evidence.
 - [ ] Extend original revision notes, scoped imports and verified exercises to more chapters.

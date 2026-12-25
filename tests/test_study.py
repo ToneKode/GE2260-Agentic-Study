@@ -5,6 +5,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 import xml.etree.ElementTree as ET
 from decimal import Decimal as D
 from pathlib import Path
@@ -51,6 +53,24 @@ class MathTests(unittest.TestCase):
         with patch.object(finance, "stream", return_value=D("1")):
             with self.assertRaises(ArithmeticError):
                 finance.solution(finance.problem(0))
+
+
+class IdentityTests(unittest.TestCase):
+    def test_only_private_writable_personal_repositories(self):
+        base = {"full_name": "alice/study", "private": True, "visibility": "private",
+                "permissions": {"push": True}, "owner": {"login": "alice"}}
+        for override in [{}, {"private": False}, {"visibility": "public"},
+                         {"permissions": {"push": False}}, {"owner": {"login": "bob"}},
+                         {"full_name": "alice/other"}]:
+            def response(obj):
+                return subprocess.CompletedProcess([], 0, stdout=json.dumps(obj))
+            with patch.object(storage.subprocess, "run",
+                              side_effect=[response(base | override), response({"login": "alice"})]):
+                self.assertEqual(storage.private_owner("alice/study"), not override)
+
+    def test_missing_gh_fails_closed(self):
+        with patch.object(storage.subprocess, "run", side_effect=FileNotFoundError()):
+            self.assertFalse(storage.private_owner("alice/study"))
 
 
 class Scratch(unittest.TestCase):
@@ -170,6 +190,37 @@ class SyncTests(Scratch):
         storage.sync(self.dest, self.repo)
         with self.assertRaisesRegex(ValueError, "Diverged"):
             storage.sync(copy, self.repo)
+
+    def test_one_day_cold_replay(self):
+        for name in storage.ALLOWED:
+            (self.dest/name).unlink()
+        def run(*args):
+            output = StringIO()
+            with patch.object(sys, "argv", ["study.py", "--state", str(self.dest), *args]):
+                with redirect_stdout(output):
+                    self.assertEqual(study.main(), 0)
+            return json.loads(output.getvalue())
+
+        run("init", "--repo", self.repo, "--days", "1")
+        source = self.base / "example.md"
+        source.write_text("- 81 | pv | example\n- 92 | fv | example\n")
+        run("import", str(source), "--verified")
+        run("sync", "--repo", self.repo)
+        cases = [("3", "800", "#81"), ("3", "1545.71", "#92"), ("2", "1731.79", "#81")]
+        for i, (pin, amount, label) in enumerate(cases, 1):
+            key = f"b{i}"
+            self.assertEqual(run("next")["id"], key)
+            result = run("grade", key, "--pin", pin, "--amount", amount)
+            self.assertEqual(result["reference"], label)
+            run("sync", "--repo", self.repo)
+            self.dest = self.base / f"fresh-{i}"
+            storage.git(self.base, "clone", str(self.remote), str(self.dest))
+            storage.git(self.dest, "config", "user.email", "test@example.invalid")
+            storage.git(self.dest, "config", "user.name", "Fixture")
+        self.assertTrue(run("next")["complete"])
+        review = run("review")
+        self.assertEqual(sum(r["correct"] for r in review), 2)
+        self.assertEqual(review[0]["mistakes"], {"pin": 1, "amount": 1})
 
     def test_failed_push_retry(self):
         real = storage.git.side_effect

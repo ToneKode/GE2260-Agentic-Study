@@ -29,7 +29,7 @@
 - [x] Test interrupted grades, fresh clones, replay and reordered timelines offline
 - [ ] Evaluate adaptive tutoring with students, including blind retries and workload near exams
 - [x] Add audited English course-style scenarios (`t3`/`t3s`) within versioned Python constraints while keeping `v1` and `t2`/`t2s` frozen
-- [x] Run disposable adaptive `t3` student acceptance, live `v1` verification on `my-study-test` and offline text-size benchmarking (live `t3` push needs a fresh empty private repo; host token counters unavailable)
+- [x] Run adaptive `t3` student acceptance (disposable local + live empty private GitHub bootstrap, 5 verified commits, fresh-clone recovery, `v1` compatibility check) and offline text-size benchmarking (host token counters unavailable)
 
 ## After the pilot
 

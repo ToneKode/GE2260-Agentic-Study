@@ -32,9 +32,22 @@ python3 tools/study.py --state ../my-study next
 
 Grade as described in [the tutor instructions](../.agents/skills/ge2260/SKILL.md). The tutor runs sync explicitly after each completed burst. The CLI does not push when grading. Only a verified remote SHA means progress is on GitHub.
 
-## Adaptive practice
+## Full 9-chapter adaptive course (Plan v3)
 
-This is optional when starting a **new** plan. Leave out `--adaptive` for the original three-topic rotation. Existing folders keep their schedule. Use a separate empty folder for a trial. Use the same updated public checkout on every device.
+Add `--chapters all` (or a specific exam scope such as `--chapters 2,3,6-7`) with `--adaptive` to practise all 9 chapters (32 assessed topics) across single-amount calculations, MCQs and Section B 3-mark True/False drills.
+
+```sh
+python3 -B tools/study.py --state ../ge-full init --local --adaptive --chapters all --days 14 --minutes 15
+python3 -B tools/study.py --state ../ge-full next --demo
+```
+
+- **Single-amount calculation grading:** submit only `--amount N` (no `--pin`). For TVM and applied-TVM topics (Ch 2, 3, 4, 6 Bonds, 7 DDM), Python still diagnoses pin/hop errors from the submitted amount and renders a Plot → Pin → Hop debrief and HTML/SVG timeline.
+- **MCQ and Section B True/False grading:** submit `--choice A` for MCQs, or `--verdict true|false --length-ok yes|no --mechanism-ok yes|no` for True/False drills (3 marks: verdict, `<=3` sentences, mechanism/counterexample).
+- **Full formula-sheet import:** for private course mode, use `draft /private/path/sheet.pdf --full` and verify your term's full formula sheet before `import --verified` (see [formula import](import.md)). Annuity Due `×(1+r)`, Margin Call Price and Real Exchange Rate are flagged automatically as `UNLISTED — MEMORIZE`.
+
+## Chapter 3 adaptive pilot (Plan v2)
+
+Leave out `--chapters` with `--adaptive` for the original Chapter 3-only adaptive plan, or leave out `--adaptive` for the fixed v1 rotation. Existing folders keep their schedule. Use a separate empty folder for a new plan. Use the same updated public checkout on every device.
 
 ```sh
 python3 -B tools/study.py --state ../ge-adaptive init --local --adaptive --days 14 --minutes 15
@@ -48,13 +61,13 @@ python3 -B tools/study.py --state ../ge-adaptive grade b1 --question-id t3-defer
 python3 -B tools/study.py --state ../ge-adaptive review
 ```
 
-For a new private plan add `--adaptive` to the `init --repo` command above. Import, grade and sync as usual, including the question ID on each grade. The grade saves the next question selection. Repeating `next` or reopening the same synced checkpoint preserves it. If IDs differ, check the question again before submitting.
+For a new private plan add `--adaptive` (and `--chapters all` for the full course) to `init --repo`. Import, grade and sync as usual, including `--question-id` on each grade. The grade saves the next question selection. Repeating `next` or reopening the same synced checkpoint preserves it. If IDs differ, check the question again before submitting.
 
-- **Course-style English scenarios.** New adaptive plans use the audited English `t3`/`t3s` scenario bank (eight realistic finance contexts per topic) while keeping the tutor bilingual for explanations. Existing `t2`/`t2s` plans stay on their original wording.
-- **Time available.** Plans with 5–9 minutes per burst use shorter exercises with at most four payments in the series being valued. Other plans have up to five.
+- **Course-style English scenarios.** Plan `v2` uses audited English `t3`/`t3s` scenarios; Plan `v3` covers all 9 chapters in audited English while keeping the tutor bilingual for explanations. Existing `t2`/`t2s` plans stay on their original wording.
+- **Time available.** Plans with 5–9 minutes per burst use shorter exercises.
 - **Exam date.** Optionally add `--exam-date YYYY-MM-DD` to adaptive init. The private plan stores this date. Hong Kong calendar days until the exam cap the requested study days, with one day for a same-day exam. Past dates are rejected at setup. The date guides practice and never locks you out of saved work.
 - **Practice mode.** Use your own notes for open-book questions. Try blind questions without notes. Correct answers lead to blind retries. Misses lead back to open book unless a question is selected in the final study day or within two days of the exam. Already selected questions keep their mode if the date changes.
-- **Review.** Blind counts describe assigned practice. The tool cannot verify whether notes were used. The [scheduling rules](../ARCHITECTURE.md#adaptive-plans) explain how practice is spaced.
+- **Review.** Blind counts describe assigned practice. The tool cannot verify whether notes were used. The [scheduling rules](../ARCHITECTURE.md#multi-chapter-adaptive-plans-plan-v3--attempt-v4) explain how practice is spaced.
 
 ## Recovery
 

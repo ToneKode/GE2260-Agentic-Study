@@ -31,11 +31,19 @@
 - [x] Add audited English course-style scenarios (`t3`/`t3s`) within versioned Python constraints while keeping `v1` and `t2`/`t2s` frozen
 - [x] Run adaptive `t3` student acceptance (disposable local + live empty private GitHub bootstrap, 5 verified commits, fresh-clone recovery, `v1` compatibility check) and offline text-size benchmarking (host token counters unavailable)
 
-## After the pilot
+## Sprints 3–5 · Full 9-chapter course (40 topics)
+
+- [x] Nine-chapter / 40-topic catalog (`tools/catalog.py`), `--chapters` exam-scope routing and full 33-anchor formula import with 3 explicit `UNLISTED` formulas
+- [x] Plan `v3` / Attempt `v4` adaptive engine (`tools/engine.py`) with single-`--amount` calculation grading and TVM / applied-TVM pin-and-hop diagnosis
+- [x] Pure-`Decimal` quantitative generators, cross-checks and applied-TVM timelines for Ch 2, 3, 4, 6 (Bonds) and 7 (Ratios, DDM)
+- [x] Pure-`Decimal` quantitative generators for Ch 5 (Margin Call), Ch 8 (Returns/Volatility/2-Asset Portfolio) and Ch 9 (Real FX)
+- [x] Audited English MCQ banks (87 items across 31 topics) and Section B 3-mark True/False banks (44 items across 22 topics)
+- [x] Independently authored Mojimoon-style revision notes for all 9 chapters (`notes/01` through `notes/09`)
+
+## Sprint 6+ · Validation, release and reuse (open)
 
 - [ ] Verify private persistence on Codex when a suitable disposable environment is available.
-- [ ] Check onboarding with a first-time student using English or Chinese instructions.
-- [ ] Expand the Chapter 3 question set beyond the three current topics.
-- [ ] Extend original revision notes, scoped imports and verified exercises to more chapters.
-- [ ] Audit public content and ship a tested release.
-- [ ] After initial development, revisit [CityUHK-Hub contribution rules](https://github.com/Warpshlczy/CityUHK-Hub/blob/main/CONTRIBUTING.md) for a future listing. No submission during Sprint 1.
+- [ ] Check onboarding, blind retries and workload near exams with first-time non-CS students (EN / 简中 / 繁中) and verify native AGY mobile-app preview.
+- [ ] Audit public content/licensing, add offline CI and ship a tested `v1.0.0` release.
+- [ ] After `v1.0.0`, revisit [CityUHK-Hub contribution rules](https://github.com/Warpshlczy/CityUHK-Hub/blob/main/CONTRIBUTING.md) for a future listing. Do not submit yet.
+- [ ] Extract the reusable study kernel and build the CS4335 (Algorithms) study agent.

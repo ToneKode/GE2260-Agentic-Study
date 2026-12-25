@@ -191,3 +191,69 @@ class V3SyncTests(GitFixture):
         storage.save(self.dest / storage.PLAN, storage.encode(self.plan | {"chapters": [1, 3]}))
         with self.assertRaises(ValueError):
             storage.sync(self.dest, self.repo)
+
+    def test_full_nine_chapter_coverage_notes_and_14_day_simulation(self):
+        root = Path(__file__).resolve().parents[1]
+        # 1. Every assessed topic & declared drill across all 9 chapters is implemented.
+        for t in catalog.TOPIC_LIST:
+            if t["status"] == "assessed":
+                self.assertTrue(t["drills"])
+                for d in t["drills"]:
+                    self.assertTrue(engine.has_drill(t["id"], d), f"Missing {t['id']} {d}")
+        # 2. All 9 chapter notes exist, match every catalog section, and have zero #N formula leaks.
+        for ch, (_, rel) in catalog.CHAPTERS.items():
+            txt = (root / rel).read_text()
+            headings = {m.group(1).strip() for m in re.finditer(r"^##\s+(.+)$", txt, re.M)}
+            for t in catalog.TOPIC_LIST:
+                if t["chapter"] == ch:
+                    self.assertIn(t["section"], headings)
+            self.assertIsNone(re.search(r"#\d+", txt), rel)
+        # 3. Simulate a full 14-day (42-burst) all-chapters course run with full verified sheet import.
+        plan = dict(version=1, days=14, minutes=15, repo=self.repo, anchors={})
+        engine.initialise(plan, "all", None)
+        plan["anchors"] = {k: 10 + i for i, k in enumerate(sheet.V3_ANCHORS)}
+        storage.check_plan(plan)
+        rows, chapters_seen, drills_seen, unlisted_seen = [], set(), set(), set()
+        for i in range(42):
+            ctx = engine.context(plan, rows)
+            chapters_seen.add(ctx["chapter"])
+            drills_seen.add(ctx["drill"])
+            item = engine.problem(ctx["question_id"])
+            if ctx["drill"] == "calc":
+                if ctx["topic"] == "ch07_stock_valuation_ddm" and i < 32 and item["alternatives"]:
+                    wrong = next(iter(item["alternatives"]))
+                    errs, codes = quant.grade_amount(item, wrong)
+                else:
+                    errs, codes = quant.grade_amount(item, item["answer"])
+            elif ctx["drill"] == "mcq":
+                errs, codes = drills.grade_mcq(item, item["answer"])
+            else:
+                errs, codes = drills.grade_tf(item, item["answer"], True, True)
+            ev = {
+                "id": ctx["id"], "v": 4, "question_id": ctx["question_id"],
+                "drill": ctx["drill"], "stage": ctx["stage"],
+                "errors": errs, "evidence": codes,
+            }
+            ev["next"] = engine.choose(plan, engine.group(rows + [ev]), i + 1, date(2030, 1, 1))
+            deb = engine.debrief(plan, ev, item)
+            for ref in deb["references"]:
+                if ref.startswith("UNLISTED"):
+                    unlisted_seen.add(ctx["topic"])
+            if ctx["drill"] == "calc" and (
+                ctx["topic"].startswith(("ch02_", "ch03_", "ch06_"))
+                or ctx["topic"] == "ch07_stock_valuation_ddm"
+                or item.get("tvm_walkthrough")
+            ):
+                self.assertIn("tvm_walkthrough", deb)
+            rows.append(ev)
+        self.assertEqual(chapters_seen, set(range(1, 10)))
+        self.assertEqual(drills_seen, {"calc", "mcq", "tf"})
+        self.assertTrue({"ch05_margin_trading", "ch09_real_fx_rate"} <= unlisted_seen)
+        self.assertIsNone(rows[-1]["next"])
+        self.assertTrue(all(r["stage"] == "blind" for r in rows[-3:]))
+        storage.save(self.dest / storage.PLAN, storage.encode(plan))
+        storage.save(self.dest / storage.LOG, "".join(map(storage.encode, rows)))
+        loaded_plan, loaded_rows = storage.load(self.dest)
+        self.assertEqual(len(loaded_rows), 42)
+        self.assertEqual(loaded_plan["chapters"], list(range(1, 10)))
+        self.assertEqual(len(engine.review(loaded_rows)), 32)

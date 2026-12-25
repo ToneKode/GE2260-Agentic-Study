@@ -1,34 +1,50 @@
-# GE2260 · Chapter 3 design
+# GE2260 · Architecture
 
-The public checkout contains deterministic Python, Markdown and no user data. An agent handles explanations and orchestrates commands. Each command runs from the teaching root with an explicit separate student path. The tutor never needs to read a whole attempt log into chat.
+The public checkout contains deterministic Python, independently authored Markdown notes for all 9 chapters and no user data. An agent handles bilingual explanations and orchestrates commands. Each command runs from the teaching root with an explicit separate student path. The tutor never needs to read a whole attempt log or all 9 chapter notes into chat.
 
 | Module | Boundary |
 |---|---|
-| `tools/study.py` | CLI, 3 bursts per study day, cold resume, bounded recent evidence, debrief |
-| `tools/evidence.py` | Decimal comparisons, observation codes, follow-up questions and derived recovery trends |
-| `tools/schedule.py` | Adaptive order, study mode and versioned Chapter 3 exercise IDs |
-| `tools/scenarios.py` | Audited English course-style scenarios for `t3`/`t3s`, deterministic by topic visit |
-| `tools/finance.py` | Decimal arithmetic, deterministic questions, independent cash-flow and closed-form results |
-| `tools/sheet.py` | Draft extraction and reviewed number mapping. No stored source text |
-| `tools/storage.py` | Plan validation, append-only event semantics, local locking and verified Git sync |
-| `tools/timeline.py` | Post-attempt HTML/SVG with native controls, no network calls |
+| `tools/study.py` | CLI for v1, v2 and v3 plans; 3 bursts per study day, cold resume, bounded evidence, debrief |
+| `tools/catalog.py` | 9-chapter / 40-topic GE2260 taxonomy (32 assessed), exam-scope parsing, applied-TVM & `UNLISTED` metadata |
+| `tools/engine.py` | Plan `v3` / Attempt `v4` multi-chapter adaptive scheduler, single-`--amount` / MCQ / TF grading, review |
+| `tools/quant.py` | Plan `v3` calculation dispatcher, observation catalogue and Ch 3 single-amount generators |
+| `tools/quant_tvm.py` | Pure-`Decimal` generators, cross-checks and TVM pin/hop observations for Ch 2 and Ch 4 |
+| `tools/quant_valuation.py` | Pure-`Decimal` applied-TVM generators and pin/hop observations for Ch 6 (Bonds) and Ch 7 (Ratios, DDM) |
+| `tools/quant_markets.py` | Pure-`Decimal` generators and trap observations for Ch 5 (Margin), Ch 8 (Risk/Portfolio) and Ch 9 (Real FX) |
+| `tools/drills.py`, `drills_mcq.py`, `drills_tf.py` | Audited English MCQ banks (87 items, 31 topics) and Section B 3-mark TF banks (44 items, 22 topics) |
+| `tools/evidence.py`, `schedule.py`, `scenarios.py`, `finance.py` | Frozen Chapter 3 `v1` and `v2` (`t2`/`t3`) arithmetic, scenarios, observations and scheduler |
+| `tools/sheet.py` | Draft extraction (`--full` for 33 canonical v3 anchors) and student-verified number mapping. No stored source text |
+| `tools/storage.py` | Plan `v1`/`v2`/`v3` & attempt `v1`–`v4` validation, append-only semantics, local locking and verified Git sync |
+| `tools/timeline.py` | Post-attempt clean-path HTML/SVG (`render` for v1/v2; `render_spec` for v3 TVM & applied-TVM timelines) |
 
 ## State contract
 
-The private checkout still has two progress files. `study-plan.json` version 1 fixes the exercise mapping, schedule, destination and reviewed anchor numbers. `attempts.jsonl` has one line per completed burst. Its length is the checkpoint. The examples below show a legacy attempt followed by a newly graded attempt.
+The private checkout still has exactly two progress files (`study-plan.json` and `attempts.jsonl`). `study-plan.json` version 1 fixes the legacy Ch 3 exercise mapping, schedule, destination and reviewed `pv`/`fv` anchor numbers. `attempts.jsonl` has one line per completed burst. Its length is the checkpoint. The examples below show a legacy v1 attempt followed by a v2 attempt.
 
 ```jsonl
 {"errors":["pin"],"id":"b1"}
 {"errors":["amount"],"evidence":["amount_at_subtotal"],"id":"b2","v":2}
 ```
 
-A crash before grading regenerates the question. A crash after grading resumes at the next ID. Replays compare the recorded outcome, including ordered evidence on v2 rows. A conflict cannot replace a saved result. Earlier rows retain their exact bytes. Legacy attempts have no detailed evidence, even if replayed. Update every device before grading since older checkouts reject v2 rows.
+A crash before grading regenerates the question. A crash after grading resumes at the next ID. Replays compare the recorded outcome, including ordered evidence on v2–v4 rows. A conflict cannot replace a saved result. Earlier rows retain their exact bytes. Legacy attempts have no detailed evidence, even if replayed. Update every device before grading since older checkouts reject newer attempt versions.
 
-## Adaptive plans
+## Multi-chapter adaptive plans (Plan `v3` / Attempt `v4`)
 
-Opt in with `init --adaptive`. A version 2 plan adds an optional `exam_date` and a `first` selection. Keep the default version 1 plan and its exercise mapping frozen. There is no in-place conversion.
+Opt in with `init --adaptive --chapters all` (or a chapter subset such as `--chapters 2,3,6-7`). Plan `v3` adds `chapters` alongside `exam_date` and `first`, and extends `anchors` to the 33 canonical symbolic keys in `tools/sheet.py` (never hardcoding semester-specific `#1..#43` numbering in public Git). Three exam-critical formulas are flagged explicitly as `UNLISTED — MEMORIZE`: Annuity Due `×(1+r)`, Margin Call Price and Real Exchange Rate.
 
-The burst ID identifies a slot in the log. A separate `question_id` identifies the exact exercise. New adaptive plans use the audited English course-style bank `t3` (and `t3s` for bursts under ten minutes); for example, `t3-due-2` is the second visit to deposits starting today in the regular bank. Existing `t2`/`t2s` plans remain frozen on their original wording and cash flows, and each plan is locked to its initial bank family so upgrades never mutate saved exercises or allow cross-bank switching. Each ID fixes the topic, scenario, cash flows, dates and rate. Both banks vary landing dates across visits. Keep the generators and scheduling policy versioned together. Future changes that could affect replay need a new version.
+Each `v3` question ID has the form `v3-<topic_id>-<drill>-<visit>` (or `v3s-...` for bursts under ten minutes), where `<drill>` is `calc`, `mcq` or `tf`. Each `v4` attempt adds `drill` to the v3 fields and validates `errors` and `evidence` strictly per drill type:
+
+- **Calculations (`calc`):** single `--amount` input only (no `--pin`). Students maintain Plot → Pin → Hop mentally; on TVM and applied-TVM misses (Ch 2, 3, 4, 6 Bonds and 7 DDM), Python diagnoses pin/hop errors directly from the submitted amount (e.g., `tvm_pin_at_first_payment`, `tvm_at_subtotal`, `bond_forgot_semiannual`, `bond_wrong_remaining_periods`, `ddm_over_discounted_terminal`, `ddm_used_d0_not_d1`) and returns an explicit `tvm_walkthrough` plus clean SVG `timeline_spec`.
+- **Multiple choice (`mcq`):** deterministic `--choice` A–D grading with distractor-specific misconception codes.
+- **Section B True/False (`tf`):** 3-mark rubric (`--verdict`, `--length-ok` for `<=3` sentences, `--mechanism-ok`) recording only canonical error tags and trap codes — zero learner prose in `attempts.jsonl`.
+
+`next` returns `note` and `section` so the tutor opens only the single active chapter section when needed. Scheduling prioritises recurring mistakes, unseen topic coverage across in-scope chapters, staleness (`min(max(5, n_topics), 12)`), recent misses, recovery checks and final-window blind practice. Sync protects both `v2` and `v3` schedules against rewriting except updated verified `anchors`.
+
+## Chapter 3 adaptive plans (Plan `v2` / Attempt `v3`)
+
+Opt in with `init --adaptive` (without `--chapters`). A version 2 plan adds an optional `exam_date` and a `first` selection. Keep the default version 1 plan and its exercise mapping frozen. There is no in-place conversion.
+
+The burst ID identifies a slot in the log. A separate `question_id` identifies the exact exercise. New v2 adaptive plans use the audited English course-style bank `t3` (and `t3s` for bursts under ten minutes); for example, `t3-due-2` is the second visit to deposits starting today in the regular bank. Existing `t2`/`t2s` plans remain frozen on their original wording and cash flows, and each plan is locked to its initial bank family so upgrades never mutate saved exercises or allow cross-bank switching. Each ID fixes the topic, scenario, cash flows, dates and rate. Both banks vary landing dates across visits. Keep the generators and scheduling policy versioned together. Future changes that could affect replay need a new version.
 
 Chapter 3 calculation wording uses audited English templates in `tools/scenarios.py` (eight original course-style stems per topic) rather than unrestricted LLM paraphrasing. Automated checks cannot prove semantic equivalence of arbitrary natural-language timing prose (such as off-by-one phrasing shifts or cross-language translation drift), while the GE2260 exam itself is in English and does not require personalised stories. The tutor still explains and debriefs in the learner's language. No prose is stored in private progress files.
 

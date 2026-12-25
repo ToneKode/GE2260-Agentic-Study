@@ -1,41 +1,32 @@
 # GE2260 Agentic Study
 
-**Three short practice sessions for Chapter 3.** Work out where a cash flow belongs, check your answer in Python, and resume from a new chat. An independent student project for CityUHK. This pilot covers deferred receipts, deposits starting today and outstanding loan balances.
+**Adaptive 9-chapter revision for CityUHK GE2260.** Practise single-amount calculations (with Python `Decimal` verification and Plot → Pin → Hop diagnosis on TVM, bonds and DDM), MCQs and Section B 3-mark True/False drills, and resume cleanly from a new chat. An independent open-source student project.
 
-[Read the revision notes](notes/03-time-value-of-money.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-HK.md) · [Test on Antigravity](docs/antigravity.md)
+[简体中文](README.zh-CN.md) · [繁體中文](README.zh-HK.md) · [Setup guide](docs/setup.md) · [Test on Antigravity](docs/antigravity.md)
 
-## Try one question without an account
+**Revision notes (all 9 chapters, original HKD examples):**
+[Ch 1 Finance & Money](notes/01-financial-management.md) · [Ch 2 TVM Lump Sums](notes/02-tvm-lump-sums.md) · [Ch 3 Annuities & Loans](notes/03-time-value-of-money.md) · [Ch 4 Rates & Inflation](notes/04-interest-rates-and-loans.md) · [Ch 5 Markets & Margin](notes/05-financial-markets-and-margin.md) · [Ch 6 Bonds](notes/06-bonds.md) · [Ch 7 Stocks & EMH](notes/07-stock-valuation-and-emh.md) · [Ch 8 Risk & Portfolios](notes/08-risk-and-returns.md) · [Ch 9 FX & PPP](notes/09-international-finance-and-fx.md)
+
+## Try the full 9-chapter course without an account
 
 In an agent with a writable local folder, open this project and paste:
 
-> Read AGENTS.md and run a GE2260 demo in a new temporary folder outside Git. Give me one problem at a time. Wait for my attempt, then show me the payment timeline. Keep my results local.
+> Read AGENTS.md. Start a new local adaptive GE2260 demo (`--adaptive --chapters all`) outside Git for 14 days, 15 minutes per burst. Give me one question at a time, wait for my attempt, explain TVM/bond/DDM misses with Plot → Pin → Hop, and keep my results local.
 
-Or run the following from the project root with Python 3.10+. Choose a new folder outside any Git checkout. On Windows use `py -3` in place of `python3` if needed.
+Or run manually from the project root with Python 3.10+ (choose a new folder outside any Git checkout; on Windows use `py -3` if needed):
 
 ```sh
-python3 tools/study.py --state ../ge-demo init --local
+python3 tools/study.py --state ../ge-demo init --local --adaptive --chapters all --days 14 --minutes 15
 python3 tools/study.py --state ../ge-demo next --demo
 ```
 
-Reply with the tick where the **ordinary annuity formula** puts its value and the final amount. To run manually, replace T and N with your tick and amount (such as `3` and `800.00`). After grading, run `next --demo` again. Your last question stays active until graded.
+Copy `id` and `question_id` from `next` and grade according to `drill` (`--amount N` for calculations, `--choice A` for MCQs, or `--verdict true|false --length-ok yes|no --mechanism-ok yes|no` for Section B True/False). For TVM, bond and DDM calculations, generate a post-attempt timeline HTML with `timeline ID > ../timeline.html`. You can also narrow exam scope with `--chapters 2,3,6-7` or add `--exam-date YYYY-MM-DD`.
 
-```sh
-python3 tools/study.py --state ../ge-demo grade b1 --pin T --amount N --demo
-python3 tools/study.py --state ../ge-demo timeline b1 > ../timeline.html
-python3 tools/study.py --state ../ge-demo review
-```
+## Adaptive practice and exam scope
 
-Open the HTML locally. The pin and hop can be hidden for self-testing. A local demo survives only while its folder exists.
-
-## Try adaptive practice
-
-Start a new plan with this message if you want more practice on topics you miss.
-
-> Read AGENTS.md. Start a new local adaptive GE2260 demo outside Git for 14 days, 15 minutes per burst. Give me one question at a time. Tell me when to try without notes. Keep it local.
-
-You will try each topic once before the order changes. After a miss, you practise at least one other topic before returning to it with a new question. Every five consecutive questions cover all three topics. The final study day uses blind practice. You can give the tutor your exam date to bring that forward. See [adaptive setup](docs/setup.md#adaptive-practice) for the exact rules and commands.
-
-Existing plans keep their original order. Use a separate folder for a new demo.
+- **Plan `v3` (`--adaptive --chapters all`):** covers all 9 chapters / 32 assessed topics across single-amount calculations, MCQs and Section B True/False, loading only the active note section per burst.
+- **Legacy Chapter 3 plans (`v1` fixed / `v2` `--adaptive`):** remain fully supported and unchanged in existing folders.
+- **Practice modes:** open-book by default, advancing to blind retries after correct attempts and blind practice on the final study day or within two days of `--exam-date`. See [adaptive setup](docs/setup.md#full-9-chapter-adaptive-course-plan-v3) for full commands.
 
 ## Review mistakes
 
@@ -52,9 +43,9 @@ You need a GitHub account, a supported agent workspace, Python 3.10+, Git and an
 3. Attach a permitted formula sheet outside Git. [Review your private transcription](docs/import.md). The tutor uses your term's labels.
 4. Send the message below. Replace OWNER with your GitHub username.
 
-> Read the public GE2260-Agentic-Study AGENTS.md. My private repo is OWNER/my-study. Check both checkouts, initialise a 14-day plan with three 15-minute bursts a day and guide me through my formula import. Ask me to verify the labels before saving. Sync only my progress. Start with one question.
+> Read the public GE2260-Agentic-Study AGENTS.md. My private repo is OWNER/my-study. Check both checkouts, initialise a 14-day full-course adaptive plan (`--adaptive --chapters all`) with three 15-minute bursts a day and guide me through importing my full formula sheet (`draft --full`). Ask me to verify the labels before saving. Sync only my progress. Start with one question.
 
-5. Wait for a verified private commit before closing the session. Tomorrow, reopen the same project and say **“Read the GE2260 tutor instructions and resume.”** If setup fails, try the local demo while you resolve access.
+5. Wait for a verified private commit before closing the session. Tomorrow, open a fresh chat in the same project and say **“Read the GE2260 tutor instructions and resume.”** If setup fails, try the local demo while you resolve access.
 
 | In the public project | In your private repo | Outside both repos |
 |---|---|---|
@@ -62,7 +53,7 @@ You need a GitHub account, a supported agent workspace, Python 3.10+, Git and an
 
 ## Scope and development
 
-A study day is three completed bursts. The default plan rotates through the three topics in order. Adaptive plans can revisit a topic within the same day. The agent adapts follow-up questions to recent mistakes. Python checks the pin and final amount. Use it for revision and follow your course's AI rules.
+A study day is three completed bursts. Plan `v3` (`--adaptive --chapters all` or a chapter subset) covers all 9 chapters (32 assessed topics) across single-amount calculations, MCQs and Section B 3-mark True/False drills. Python verifies calculations with `Decimal` arithmetic, diagnoses TVM/bond/DDM pin-and-hop errors from the submitted amount, and flags the three unlisted formulas to memorise. Legacy Chapter 3 `v1`/`v2` plans stay supported. Use it for revision and follow your course's AI rules.
 
 Run `python3 -m unittest discover -s tests -v` from the root. No network or third-party Python packages required.
 

@@ -44,12 +44,13 @@ python3 -B tools/study.py --state ../ge-adaptive next --demo
 After answering, copy `id` and `question_id` from that output and substitute your tick and amount for T and N. This example uses the first question of a 15-minute plan.
 
 ```sh
-python3 -B tools/study.py --state ../ge-adaptive grade b1 --question-id t2-deferred-1 --pin T --amount N --demo
+python3 -B tools/study.py --state ../ge-adaptive grade b1 --question-id t3-deferred-1 --pin T --amount N --demo
 python3 -B tools/study.py --state ../ge-adaptive review
 ```
 
 For a new private plan add `--adaptive` to the `init --repo` command above. Import, grade and sync as usual, including the question ID on each grade. The grade saves the next question selection. Repeating `next` or reopening the same synced checkpoint preserves it. If IDs differ, check the question again before submitting.
 
+- **Course-style English scenarios.** New adaptive plans use the audited English `t3`/`t3s` scenario bank (eight realistic finance contexts per topic) while keeping the tutor bilingual for explanations. Existing `t2`/`t2s` plans stay on their original wording.
 - **Time available.** Plans with 5–9 minutes per burst use shorter exercises with at most four payments in the series being valued. Other plans have up to five.
 - **Exam date.** Optionally add `--exam-date YYYY-MM-DD` to adaptive init. The private plan stores this date. Hong Kong calendar days until the exam cap the requested study days, with one day for a same-day exam. Past dates are rejected at setup. The date guides practice and never locks you out of saved work.
 - **Practice mode.** Use your own notes for open-book questions. Try blind questions without notes. Correct answers lead to blind retries. Misses lead back to open book unless a question is selected in the final study day or within two days of the exam. Already selected questions keep their mode if the date changes.

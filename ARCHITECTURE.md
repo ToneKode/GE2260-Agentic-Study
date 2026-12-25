@@ -7,6 +7,7 @@ The public checkout contains deterministic Python, Markdown and no user data. An
 | `tools/study.py` | CLI, 3 bursts per study day, cold resume, bounded recent evidence, debrief |
 | `tools/evidence.py` | Decimal comparisons, observation codes, follow-up questions and derived recovery trends |
 | `tools/schedule.py` | Adaptive order, study mode and versioned Chapter 3 exercise IDs |
+| `tools/scenarios.py` | Audited English course-style scenarios for `t3`/`t3s`, deterministic by topic visit |
 | `tools/finance.py` | Decimal arithmetic, deterministic questions, independent cash-flow and closed-form results |
 | `tools/sheet.py` | Draft extraction and reviewed number mapping. No stored source text |
 | `tools/storage.py` | Plan validation, append-only event semantics, local locking and verified Git sync |
@@ -27,7 +28,9 @@ A crash before grading regenerates the question. A crash after grading resumes a
 
 Opt in with `init --adaptive`. A version 2 plan adds an optional `exam_date` and a `first` selection. Keep the default version 1 plan and its exercise mapping frozen. There is no in-place conversion.
 
-The burst ID identifies a slot in the log. A separate `question_id` identifies the exact exercise. For example, `t2-due-2` is the second visit to annuities due in the regular bank. The short bank uses `t2s` for bursts under ten minutes. Each ID fixes the topic, cash flows, dates and rate. Both banks vary landing dates across visits. Keep the generators and scheduling policy versioned together. Future changes that could affect replay need a new version.
+The burst ID identifies a slot in the log. A separate `question_id` identifies the exact exercise. New adaptive plans use the audited English course-style bank `t3` (and `t3s` for bursts under ten minutes); for example, `t3-due-2` is the second visit to deposits starting today in the regular bank. Existing `t2`/`t2s` plans remain frozen on their original wording and cash flows, and each plan is locked to its initial bank family so upgrades never mutate saved exercises or allow cross-bank switching. Each ID fixes the topic, scenario, cash flows, dates and rate. Both banks vary landing dates across visits. Keep the generators and scheduling policy versioned together. Future changes that could affect replay need a new version.
+
+Chapter 3 calculation wording uses audited English templates in `tools/scenarios.py` (eight original course-style stems per topic) rather than unrestricted LLM paraphrasing. Automated checks cannot prove semantic equivalence of arbitrary natural-language timing prose (such as off-by-one phrasing shifts or cross-language translation drift), while the GE2260 exam itself is in English and does not require personalised stories. The tutor still explains and debriefs in the learner's language. No prose is stored in private progress files.
 
 A selection stores the question ID, practice stage and scheduling reason. Each v3 attempt includes the four v2 fields plus the assigned `question_id`, `stage` and the following selection in `next` (null at completion). The grade and successor are saved in one atomic replacement. The first selection is already saved at init. Reading `next` never writes a cursor. Replays use the saved successor. Grading, evidence checks, review and timelines use the selected question. The debrief omits the upcoming selection.
 

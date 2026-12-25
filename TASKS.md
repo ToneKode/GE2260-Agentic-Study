@@ -28,7 +28,8 @@
 - [x] Use recurrence, recovery, spacing, time, exam proximity and practice mode for new adaptive plans
 - [x] Test interrupted grades, fresh clones, replay and reordered timelines offline
 - [ ] Evaluate adaptive tutoring with students, including blind retries and workload near exams
-- [ ] Explore original question wording within the versioned Python constraints
+- [x] Add audited English course-style scenarios (`t3`/`t3s`) within versioned Python constraints while keeping `v1` and `t2`/`t2s` frozen
+- [ ] Run integrated synthetic student acceptance on Antigravity and benchmark token usage
 
 ## After the pilot
 

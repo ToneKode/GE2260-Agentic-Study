@@ -64,15 +64,15 @@ class RuleTests(unittest.TestCase):
                   "balance": [event(3, ["amount_at_subtotal"]), event(5, [])]}
         plan = plan_for()
         self.assertEqual(schedule.select(plan, groups, 5, False),
-                         dict(question_id="t2-deferred-3", reason="recurrence", stage="open_book"))
+                         dict(question_id="t3-deferred-3", reason="recurrence", stage="open_book"))
         prior.append(event(6, []))
         groups["due"].append(event(7, []))
         # Both topics are recovering. The older balance attempt wins the tie.
         self.assertEqual(schedule.select(plan, groups, 7, False),
-                         dict(question_id="t2-balance-3", reason="check_recovery", stage="blind"))
+                         dict(question_id="t3-balance-3", reason="check_recovery", stage="blind"))
         groups["balance"].append(event(8, []))
         self.assertEqual(schedule.select(plan, groups, 8, False),
-                         dict(question_id="t2-deferred-4", reason="check_recovery", stage="blind"))
+                         dict(question_id="t3-deferred-4", reason="check_recovery", stage="blind"))
         prior.append(event(9, []))
         self.assertEqual(schedule.priority(prior, 10, False)[2], "spacing")
 
@@ -105,7 +105,10 @@ class AdaptiveSessions(Scratch):
         self.cli("init", "--local", "--adaptive", "--days", "2")
         for i, pin, amount in ((1, 2, "799.87"), (2, 3, "1486.26"), (3, 2, "1731.79")):
             ctx = json.loads(self.cli("next", "--demo"))
-            self.assertEqual(ctx["question"], finance.problem(i-1)["question"])
+            self.assertTrue(ctx["question_id"].startswith("t3-"))
+            self.assertEqual(ctx["question"], schedule.problem(ctx["question_id"])["question"])
+            self.assertEqual(finance.solution(schedule.problem(ctx["question_id"])),
+                             finance.solution(finance.problem(i-1)))
             self.cli("grade", ctx["id"], "--question-id", ctx["question_id"],
                      "--pin", str(pin), "--amount", amount, "--demo")
         log = self.dest/storage.LOG
@@ -113,7 +116,7 @@ class AdaptiveSessions(Scratch):
         ctx = json.loads(self.cli("next", "--demo"))
         self.assertEqual(ctx, json.loads(self.cli("next", "--demo")))
         self.assertEqual(ctx["id"], "b4")
-        self.assertEqual(ctx["question_id"], "t2-due-2")
+        self.assertEqual(ctx["question_id"], "t3-due-2")
         self.assertEqual(ctx["history"]["focus"]["evidence"], "amount_at_subtotal")
         self.assertEqual(ctx["reason"], "retry")
         self.assertNotIn("answer", ctx)
@@ -124,7 +127,8 @@ class AdaptiveSessions(Scratch):
         s = finance.solution(q)
         grade = ("grade", "b4", "--demo", "--pin", str(s["pin"]), "--amount", s["answer"])
         self.cli(*grade, fail=True)
-        self.cli(*grade, "--question-id", "t2-deferred-2", fail=True)
+        self.cli(*grade, "--question-id", "t3-deferred-2", fail=True)
+        self.cli(*grade, "--question-id", "t2-due-2", fail=True)
         self.assertEqual(log.read_bytes(), before)
         grade += ("--question-id", ctx["question_id"])
         result = json.loads(self.cli(*grade))
@@ -138,7 +142,7 @@ class AdaptiveSessions(Scratch):
         last = log.read_bytes()
         self.assertIn("already recorded", self.cli(*grade))
         self.cli("grade", "b4", "--demo", "--pin", "0", "--amount", "0",
-                 "--question-id", "t2-due-2", fail=True)
+                 "--question-id", "t3-due-2", fail=True)
         self.assertEqual(log.read_bytes(), last)
         self.assertTrue(json.loads(self.cli("next", "--demo"))["complete"])
         report = json.loads(self.cli("review"))
@@ -149,7 +153,7 @@ class AdaptiveSessions(Scratch):
     def test_fixed_plan_rejects_adaptive_options(self):
         self.cli("init", "--local", "--exam-date", "2099-01-01", fail=True)
         self.cli("init", "--local")
-        self.cli("grade", "b1", "--question-id", "t2-deferred-1", "--demo",
+        self.cli("grade", "b1", "--question-id", "t3-deferred-1", "--demo",
                  "--pin", "2", "--amount", "799.87", fail=True)
         self.assertNotIn("question_id", json.loads(self.cli("next", "--demo")))
 
@@ -195,7 +199,7 @@ class AdaptiveSync(GitFixture):
 
     def test_reordered_question_survives_push_retry_clone_and_import(self):
         before = self.cli("next")
-        self.assertEqual(json.loads(before)["question_id"], "t2-due-2")
+        self.assertEqual(json.loads(before)["question_id"], "t3-due-2")
         self.retry_push()
         self.dest = self.base / "fresh"
         storage.git(self.base, "clone", str(self.remote), str(self.dest))
@@ -205,8 +209,8 @@ class AdaptiveSync(GitFixture):
         labels.write_text("- 12 | pv | synthetic\n- 15 | fv | synthetic\n")
         self.cli("import", str(labels), "--verified")
         self.assertEqual(before, self.cli("next"))
-        q = schedule.problem("t2-due-2")
-        result = json.loads(self.cli("grade", "b4", "--question-id", "t2-due-2",
+        q = schedule.problem("t3-due-2")
+        result = json.loads(self.cli("grade", "b4", "--question-id", "t3-due-2",
                                      "--pin", "0", "--amount", "0"))
         self.assertEqual(result["reference"], "#15")
         self.assertEqual(result["answer"], finance.solution(q)["answer"])
@@ -218,8 +222,9 @@ class AdaptiveSync(GitFixture):
     def test_reject_tampering_before_sync(self):
         row = self.rows[-1]
         for change in ({"next": None}, {"next": row["next"] | {"answer": "private"}},
-                       {"next": row["next"] | {"question_id": "t2-deferred-2"}},
-                       {"question_id": "t2-balance-2"}, {"stage": "blind"},
+                       {"next": row["next"] | {"question_id": "t3-deferred-2"}},
+                       {"next": row["next"] | {"question_id": "t2-due-2"}},
+                       {"question_id": "t3-balance-2"}, {"stage": "blind"},
                        {"v": 2}, {"v": 3.0}, {"notes": "private"}):
             with self.subTest(change=change):
                 storage.save(self.dest/storage.LOG, "".join(map(storage.encode,
@@ -227,6 +232,7 @@ class AdaptiveSync(GitFixture):
                 with self.assertRaises(ValueError):
                     storage.sync(self.dest, self.repo)
         for change in ({"exam_date": "private"}, {"first": None},
+                       {"first": self.plan["first"] | {"question_id": "t9-deferred-1"}},
                        {"first": self.plan["first"] | {"stage": "blind"}}):
             with self.assertRaises(ValueError):
                 storage.check_plan(self.plan | change)

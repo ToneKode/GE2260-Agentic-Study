@@ -1,0 +1,129 @@
+"""Run from the teaching checkout. All writable study data lives elsewhere."""
+import argparse
+import json
+import subprocess
+import sys
+from collections import Counter
+from decimal import InvalidOperation
+
+import finance
+import sheet
+import storage as db
+from timeline import render
+
+
+def context(plan, rows):
+    i = len(rows)
+    q = finance.problem(i)
+    kind = q["kind"]
+    # Only bring forward evidence from comparable attempts. Never show the key.
+    prior = [row for j, row in enumerate(rows) if finance.problem(j)["kind"] == kind]
+    recent = prior[-3:]
+    return {
+        "id": f"b{i+1}", "day": i//3+1, "burst": i%3+1,
+        "days_planned": plan["days"], "minutes": plan["minutes"], "topic": kind,
+        "history": {"attempts": len(prior), "recent_correct": sum(not e["errors"] for e in recent),
+                    "recent_errors": dict(Counter(tag for e in recent for tag in e["errors"]))},
+        "question": q["question"],
+    }
+
+
+def debrief(plan, event, q):
+    anchor, cue = sheet.TOPICS[q["kind"]]
+    label = plan["anchors"].get(anchor)
+    return dict(event, **finance.solution(q), cue=cue,
+                reference=f"#{label}" if label else "No verified sheet anchor")
+
+
+def run(args):
+    if args.command == "draft":
+        return sheet.draft(args.source)
+    dest = db.directory(args.state)
+    if args.command == "init":
+        if args.local:
+            if any((d / ".git").exists() for d in (dest, *dest.parents)):
+                raise ValueError("Local demo must be outside Git. Use init --repo for sync.")
+            dest.mkdir(mode=0o700, parents=True, exist_ok=True)
+        elif db.validate(dest, args.repo) != db.git(dest, "rev-parse", "HEAD"):
+            raise ValueError("Start with an up-to-date private checkout.")
+        with db.lock(dest):
+            if any((dest / f).exists() for f in db.ALLOWED):
+                raise ValueError("Already initialised. Use next to resume.")
+            plan = dict(version=1, days=args.days, minutes=args.minutes, repo=args.repo, anchors={})
+            db.check_plan(plan)
+            db.save(dest / db.PLAN, db.encode(plan))
+            db.save(dest / db.LOG, "")
+            return {"mode": "demo until import", "storage": args.repo or "local", "synced": False}
+    with db.lock(dest):
+        plan, rows = db.load(dest)
+        if args.command == "sync":
+            return db.sync(dest, args.repo)
+        if args.command == "import":
+            plan["anchors"] = sheet.mapping(args.source)
+            db.save(dest / db.PLAN, db.encode(plan))
+            return {"verified_by_student": plan["anchors"], "synced": False}
+        if args.command == "review":
+            return [{"topic": kind, "correct": sum(not r["errors"] for r in events),
+                     "attempts": len(events),
+                     "mistakes": dict(Counter(t for r in events for t in r["errors"]))}
+                    for j, kind in enumerate(sheet.TOPICS) if (events := rows[j::3])]
+        if args.command == "timeline":
+            row = next((r for r in rows if r["id"] == args.id), None)
+            if row is None:
+                raise ValueError("Grade that burst before showing its timeline.")
+            return render(finance.problem(int(args.id[1:])-1))
+        if not plan["anchors"] and not args.demo:
+            raise ValueError("Import a reviewed sheet before course mode, or pass --demo for practice.")
+        if args.command == "next":
+            if len(rows) >= plan["days"] * 3:
+                return {"complete": True, "action": "review"}
+            return context(plan, rows)
+        i = next((i for i, row in enumerate(rows) if row["id"] == args.id), len(rows))
+        if args.id != f"b{i+1}" or i >= plan["days"]*3:
+            raise ValueError("Unexpected burst ID. Run next.")
+        q = finance.problem(i)
+        event = {"id": args.id, "errors": finance.grade(q, args.pin, args.amount)}
+        if i < len(rows):
+            if event != rows[i]:
+                raise ValueError("Conflicting replay. Existing grade preserved.")
+            return dict(debrief(plan, event, q), status="already recorded")
+        db.save(dest / db.LOG, "".join(map(db.encode, rows+[event])))
+        return dict(debrief(plan, event, q), status="saved locally", synced=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--state", default=str(db.ROOT.parent / "my-study"),
+                        help="private checkout root (default sibling my-study)")
+    commands = parser.add_subparsers(required=True, dest="command")
+    init = commands.add_parser("init")
+    mode = init.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--local", action="store_true")
+    mode.add_argument("--repo", metavar="OWNER/NAME")
+    init.add_argument("--days", type=int, default=14)
+    init.add_argument("--minutes", type=int, default=15, help="minutes per burst")
+    commands.add_parser("draft").add_argument("source")
+    imp = commands.add_parser("import")
+    imp.add_argument("source")
+    imp.add_argument("--verified", required=True, action="store_true")
+    commands.add_parser("review")
+    commands.add_parser("sync").add_argument("--repo", required=True)
+    commands.add_parser("timeline").add_argument("id")
+    commands.add_parser("next").add_argument("--demo", action="store_true")
+    grade = commands.add_parser("grade")
+    grade.add_argument("id")
+    grade.add_argument("--pin", type=int, required=True)
+    grade.add_argument("--amount", required=True)
+    grade.add_argument("--demo", action="store_true")
+    try:
+        output = run(parser.parse_args())
+        print(output if isinstance(output, str) else json.dumps(output, ensure_ascii=False))
+    except (ValueError, OSError, InvalidOperation, ArithmeticError, subprocess.SubprocessError,
+            KeyError, TypeError, IndexError) as exc:
+        print(f"Study stopped. {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

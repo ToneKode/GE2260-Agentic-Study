@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env*
+*.pdf
+*.ppt*
+*.jsonl
+*.html
+imports/
+study_state/
+my-study/
+.DS_Store

@@ -1,0 +1,166 @@
+"""One append-only event stream, one deterministic plan, one private Git destination."""
+import json
+import os
+import re
+import subprocess
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PLAN = "study-plan.json"
+LOG = "attempts.jsonl"
+ALLOWED = {PLAN, LOG}
+PUBLIC = "tonekode/ge2260-agentic-study"
+
+
+def directory(path):
+    dest = Path(path).expanduser().resolve()
+    if dest == ROOT or ROOT in dest.parents or dest in ROOT.parents:
+        raise ValueError("Use a separate student folder outside the teaching repository.")
+    if any((dest / name).is_symlink() for name in ALLOWED):
+        raise ValueError("Refusing symlinked progress files.")
+    return dest
+
+
+@contextmanager
+def lock(dest):
+    marker = dest / ".study-lock"
+    try:
+        marker.mkdir()
+    except FileExistsError:
+        raise ValueError("Study folder busy. Check other sessions before removing .study-lock.")
+    try:
+        yield
+    finally:
+        marker.rmdir()
+
+
+def encode(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
+
+
+def save(path, data):
+    # Replace atomically so a stopped process cannot leave half a JSON record.
+    with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False, encoding="utf8") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(f.name, path)
+
+
+def valid_repo(name):
+    return (isinstance(name, str) and re.fullmatch(r"[\w-]+/[\w.-]+", name, re.ASCII)
+            and name.lower() != PUBLIC and name.split("/")[1] not in {".", ".."})
+
+
+def check_plan(p):
+    if (set(p) != {"version", "repo", "minutes", "days", "anchors"}
+            or type(p["version"]) is not int or p["version"] != 1
+            or (p["repo"] is not None and not valid_repo(p["repo"]))
+            or type(p["minutes"]) is not int or not 5 <= p["minutes"] <= 120
+            or type(p["days"]) is not int or not 1 <= p["days"] <= 365
+            or not isinstance(p["anchors"], dict)
+            or not p["anchors"].keys() <= {"pv", "fv"}
+            or any(type(n) is not int or not 1 <= n <= 999 for n in p["anchors"].values())
+            or len(set(p["anchors"].values())) != len(p["anchors"])):
+        raise ValueError("Invalid study plan. Check folder, version, days and minutes.")
+
+
+def load(dest):
+    if not (dest / PLAN).exists():
+        raise ValueError("No plan in this folder. Run init first.")
+    p = json.loads((dest / PLAN).read_text())
+    check_plan(p)
+    rows = [json.loads(line) for line in (dest / LOG).read_text().splitlines()]
+    for i, event in enumerate(rows):
+        if (set(event) != {"id", "errors"} or event["id"] != f"b{i+1}"
+                or event["errors"] not in ([], ["pin"], ["amount"], ["pin", "amount"])):
+            raise ValueError("Invalid event sequence. Check your private history.")
+    return p, rows
+
+
+def git(dest, *args):
+    r = subprocess.run(["git", "-C", str(dest), *args], text=True, capture_output=True,
+                       env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}, timeout=35)
+    if r.returncode:
+        raise ValueError(f"Git {args[0]} failed. Check permissions and remote changes. "
+                         "Keep this session open until sync succeeds.")
+    return r.stdout.strip()
+
+
+def private_owner(repo):
+    # Never accept a user-provided privacy flag. Ask GitHub on every sync.
+    try:
+        def api(path):
+            r = subprocess.run(["gh", "api", "--hostname", "github.com", path],
+                               check=True, text=True, capture_output=True, timeout=20)
+            return json.loads(r.stdout)
+        meta = api("repos/" + repo)
+        return (meta["full_name"].lower() == repo.lower() and meta["private"] is True
+                and meta["visibility"] == "private" and meta["permissions"]["push"] is True
+                and meta["owner"]["login"] == api("user")["login"])
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return False
+
+
+def validate(dest, repo):
+    if not valid_repo(repo) or Path(git(dest, "rev-parse", "--show-toplevel")).resolve() != dest:
+        raise ValueError("Expected a separate student Git checkout at its root.")
+    if git(dest, "branch", "--show-current") != "main":
+        raise ValueError("Open the private main branch.")
+    urls = {prefix+repo+suffix for prefix in ("https://github.com/", "git@github.com:")
+            for suffix in ("", ".git")}
+    for flags in ([], ["--push"]):
+        if git(dest, "remote", "get-url", *flags, "--all", "origin") not in urls:
+            raise ValueError("Unexpected origin. Check the private repository name and both URLs.")
+    if not private_owner(repo):
+        raise ValueError("Cannot verify personal private GitHub repo and push access via gh. "
+                         "Check gh auth status or use a separate local demo folder.")
+    if git(dest, "diff", "--cached", "--name-only"):
+        raise ValueError("Existing staged changes. Review them separately.")
+    git(dest, "fetch", "--no-tags", "origin", "refs/heads/main")
+    tip = git(dest, "rev-parse", "FETCH_HEAD")
+    return tip
+
+
+def sync(dest, repo):
+    plan, events = load(dest)
+    if not repo or plan["repo"] != repo:
+        raise ValueError("Sync needs the exact owner/repo registered at init.")
+    tip = validate(dest, repo)
+    tracked = git(dest, "ls-tree", "--name-only", tip, "--", LOG)
+    if tracked:
+        prior = git(dest, "show", f"{tip}:{LOG}").splitlines()
+        if prior != [encode(event).strip() for event in events[:len(prior)]]:
+            raise ValueError("Diverged history. Earlier attempts must stay unchanged.")
+    head = git(dest, "rev-parse", "HEAD")
+    for name, data in [(PLAN, encode(plan)), (LOG, "".join(map(encode, events)))]:
+        if (dest/name).read_bytes() != data.encode():
+            raise ValueError("Unexpected progress contents. Refusing upload.")
+    if tip != head:
+        # Retry only a single prior study commit with identical, validated state.
+        if (git(dest, "rev-list", "--parents", "-1", head).split()[1:] != [tip]
+                or git(dest, "log", "-1", "--format=%s") != "Save GE2260 progress"
+                or not set(git(dest, "diff", "--name-only", tip, head).splitlines()) <= ALLOWED
+                or git(dest, "status", "--porcelain", "--", PLAN, LOG)):
+            raise ValueError("Diverged progress or unrelated commits. Reconcile before sync.")
+    else:
+        git(dest, "add", "--", PLAN, LOG)
+        staged = set(git(dest, "diff", "--cached", "--name-only").splitlines())
+        if staged:
+            if not staged <= ALLOWED:
+                raise ValueError("Unexpected staged paths.")
+            git(dest, "commit", "-m", "Save GE2260 progress", "--only", "--", PLAN, LOG)
+            head = git(dest, "rev-parse", "HEAD")
+    files = set(git(dest, "ls-tree", "--name-only", head, "--", PLAN, LOG).splitlines())
+    if files != ALLOWED:
+        raise ValueError("Progress files missing from checkpoint.")
+    for name in ALLOWED:
+        if git(dest, "rev-parse", f"{head}:{name}") != git(dest, "hash-object", "--no-filters", name):
+            raise ValueError("Committed file differs from checkpoint. Check Git filters.")
+    if tip != head:
+        git(dest, "push", "--no-follow-tags", "origin", "HEAD:refs/heads/main")
+    if git(dest, "ls-remote", "origin", "refs/heads/main").split()[0] != head:
+        raise ValueError("Could not confirm remote checkpoint.")
+    return {"status": "verified on private main", "commit": head}

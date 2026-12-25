@@ -7,9 +7,12 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
+import catalog
+import engine
 import evidence
 import finance
 import schedule
+import sheet
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = "study-plan.json"
@@ -68,15 +71,19 @@ def valid_repo(name):
 
 def check_plan(p):
     keys = {"version", "repo", "minutes", "days", "anchors"}
-    if isinstance(p, dict) and p.get("version") == 2:
+    version = p.get("version") if isinstance(p, dict) else None
+    if version == 2:
         keys.update(("exam_date", "first"))
+    elif version == 3:
+        keys.update(("chapters", "exam_date", "first"))
+    allowed_anchors = set(sheet.V3_ANCHORS) if version == 3 else {"pv", "fv"}
     if (not isinstance(p, dict) or set(p) != keys
-            or type(p["version"]) is not int or p["version"] not in (1, 2)
+            or type(p["version"]) is not int or p["version"] not in (1, 2, 3)
             or (p["repo"] is not None and not valid_repo(p["repo"]))
             or type(p["minutes"]) is not int or not 5 <= p["minutes"] <= 120
             or type(p["days"]) is not int or not 1 <= p["days"] <= 365
             or not isinstance(p["anchors"], dict)
-            or not p["anchors"].keys() <= {"pv", "fv"}
+            or not p["anchors"].keys() <= allowed_anchors
             or any(type(n) is not int or not 1 <= n <= 999 for n in p["anchors"].values())
             or len(set(p["anchors"].values())) != len(p["anchors"])):
         raise ValueError("Invalid study plan. Check folder, version, days and minutes.")
@@ -84,6 +91,12 @@ def check_plan(p):
         if p["exam_date"] is not None:
             schedule.exam_day(p["exam_date"])
         schedule.validate_choice(p, {}, 0, p["first"])
+    elif p["version"] == 3:
+        if not isinstance(p["chapters"], list) or p["chapters"] != catalog.parse_chapters(p["chapters"]):
+            raise ValueError("Invalid chapter scope in study plan.")
+        if p["exam_date"] is not None:
+            schedule.exam_day(p["exam_date"])
+        engine.validate_choice(p, {}, 0, p["first"])
 
 
 def load(dest):
@@ -96,10 +109,28 @@ def load(dest):
         raise ValueError("Too many attempts for this plan.")
     groups = {}
     for i, event in enumerate(rows):
-        if (not isinstance(event, dict) or event.get("id") != f"b{i+1}"
-                or event.get("errors") not in ([], ["pin"], ["amount"], ["pin", "amount"])):
+        if not isinstance(event, dict) or event.get("id") != f"b{i+1}":
             raise ValueError("Invalid event sequence. Check your private history.")
         keys = {"id", "errors", "v", "evidence"}
+        if p["version"] == 3:
+            choice = engine.choice_at(p, rows, i)
+            if (set(event) != keys | {"question_id", "drill", "stage", "next"}
+                    or type(event["v"]) is not int or event["v"] != 4
+                    or not isinstance(event["errors"], list)
+                    or not isinstance(event["evidence"], list)
+                    or event["question_id"] != choice["question_id"]
+                    or event["drill"] != choice["drill"]
+                    or event["stage"] != choice["stage"]):
+                raise ValueError("Invalid v3 adaptive attempt or question ID.")
+            item = engine.problem(choice["question_id"])
+            if not engine.valid_evidence(item, event["errors"], event["evidence"]):
+                raise ValueError("Invalid v3 attempt errors or evidence. Check your private history.")
+            _, topic_id, _, _ = engine.parse_qid(choice["question_id"])
+            groups.setdefault(topic_id, []).append(event)
+            engine.validate_choice(p, groups, i + 1, event["next"])
+            continue
+        if event.get("errors") not in ([], ["pin"], ["amount"], ["pin", "amount"]):
+            raise ValueError("Invalid event sequence. Check your private history.")
         if p["version"] == 2:
             choice = schedule.choice_at(p, rows, i)
             if (set(event) != keys | {"question_id", "stage", "next"}
@@ -186,7 +217,7 @@ def sync(dest, repo):
     tracked = tip and git(dest, "ls-tree", "--name-only", tip, "--", LOG)
     if tracked:
         old_plan = json.loads(git(dest, "show", f"{tip}:{PLAN}"))
-        if 2 in (old_plan["version"], plan["version"]):
+        if old_plan["version"] in (2, 3) or plan["version"] in (2, 3):
             if old_plan | {"anchors": plan["anchors"]} != plan:
                 raise ValueError("Cannot change a synced adaptive schedule.")
         prior = git(dest, "show", f"{tip}:{LOG}").splitlines()

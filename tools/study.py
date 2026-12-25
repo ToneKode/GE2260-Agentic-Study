@@ -6,6 +6,8 @@ import sys
 from collections import Counter
 from decimal import InvalidOperation
 
+import catalog
+import engine
 import evidence
 import finance
 import schedule
@@ -18,6 +20,8 @@ by_topic = schedule.group
 
 
 def context(plan, rows):
+    if plan.get("version") == 3:
+        return engine.context(plan, rows)
     i = len(rows)
     choice = schedule.choice_at(plan, rows, i) if plan.get("version") == 2 else {}
     q = schedule.problem(choice["question_id"]) if choice else finance.problem(i)
@@ -48,6 +52,8 @@ def debrief(plan, event, q):
 
 
 def review(rows):
+    if rows and rows[0].get("v") == 4:
+        return engine.review(rows)
     reports = []
     for kind, events in by_topic(rows).items():
         report = {"topic": kind, "correct": sum(not r["errors"] for r in events),
@@ -61,13 +67,26 @@ def review(rows):
     return reports
 
 
+def _require_v3_anchors(plan):
+    needed = catalog.formula_keys_for(plan["chapters"])
+    missing = [key for key in needed if key not in plan["anchors"]]
+    if missing:
+        raise ValueError(
+            "Import your verified full formula sheet before course mode, or pass --demo for practice. "
+            f"Missing anchors for selected chapters: {', '.join(missing)}."
+        )
+
+
 def run(args):
     if args.command == "draft":
-        return sheet.draft(args.source)
+        return sheet.draft(args.source, full=getattr(args, "full", False))
     dest = db.directory(args.state)
     if args.command == "init":
+        chapters = getattr(args, "chapters", None)
         if args.exam_date is not None and not args.adaptive:
             raise ValueError("Use --adaptive with --exam-date.")
+        if chapters is not None and not args.adaptive:
+            raise ValueError("Use --adaptive with --chapters.")
         if args.local:
             if any((d / ".git").exists() for d in (dest, *dest.parents)):
                 raise ValueError("Local demo must be outside Git. Use init --repo for sync.")
@@ -79,13 +98,18 @@ def run(args):
                 raise ValueError("Already initialised. Use next to resume.")
             plan = dict(version=1, days=args.days, minutes=args.minutes, repo=args.repo, anchors={})
             db.check_plan(plan)
-            if args.adaptive:
+            if chapters is not None:
+                engine.initialise(plan, chapters, args.exam_date)
+                db.check_plan(plan)
+            elif args.adaptive:
                 schedule.initialise(plan, args.exam_date)
                 db.check_plan(plan)
             db.save(dest / db.PLAN, db.encode(plan))
             db.save(dest / db.LOG, "")
             result = {"mode": "demo until import", "storage": args.repo or "local", "synced": False}
-            if args.adaptive:
+            if chapters is not None:
+                result.update(schedule="adaptive", version=3, chapters=plan["chapters"], days=plan["days"])
+            elif args.adaptive:
                 result.update(schedule="adaptive", days=plan["days"])
             return result
     with db.lock(dest):
@@ -93,18 +117,28 @@ def run(args):
         if args.command == "sync":
             return db.sync(dest, args.repo)
         if args.command == "import":
-            plan["anchors"] = sheet.mapping(args.source)
+            plan["anchors"] = sheet.mapping(args.source, version=plan["version"])
             db.save(dest / db.PLAN, db.encode(plan))
-            return {"verified_by_student": plan["anchors"], "synced": False}
+            out = {"verified_by_student": plan["anchors"], "synced": False}
+            if plan["version"] == 3:
+                needed = catalog.formula_keys_for(plan["chapters"])
+                out["missing_in_scope"] = [k for k in needed if k not in plan["anchors"]]
+                out["unlisted_to_memorise"] = list(catalog.UNLISTED_FORMULAS)
+            return out
         if args.command == "review":
-            return review(rows)
+            return engine.review(rows) if plan["version"] == 3 else review(rows)
         if args.command == "timeline":
             row = next((r for r in rows if r["id"] == args.id), None)
             if row is None:
                 raise ValueError("Grade that burst before showing its timeline.")
+            if plan["version"] == 3:
+                return engine.render_timeline(row)
             return render(schedule.recorded(row))
-        if not plan["anchors"] and not args.demo:
-            raise ValueError("Import a reviewed sheet before course mode, or pass --demo for practice.")
+        if not args.demo:
+            if plan["version"] == 3:
+                _require_v3_anchors(plan)
+            elif not plan["anchors"]:
+                raise ValueError("Import a reviewed sheet before course mode, or pass --demo for practice.")
         if args.command == "next":
             if len(rows) >= plan["days"] * 3:
                 return {"complete": True, "action": "review"}
@@ -112,6 +146,30 @@ def run(args):
         i = next((i for i, row in enumerate(rows) if row["id"] == args.id), len(rows))
         if args.id != f"b{i+1}" or i >= plan["days"]*3:
             raise ValueError("Unexpected burst ID. Run next.")
+        if plan["version"] == 3:
+            choice = engine.choice_at(plan, rows, i)
+            if args.question_id != choice["question_id"]:
+                raise ValueError("Adaptive grade needs the matching --question-id from next.")
+            item = engine.problem(choice["question_id"])
+            errors, codes = engine.grade_attempt(item, args)
+            event = {
+                "id": args.id, "v": 4, "question_id": choice["question_id"],
+                "drill": choice["drill"], "stage": choice["stage"],
+                "errors": errors, "evidence": codes,
+            }
+            if i < len(rows):
+                event["next"] = rows[i]["next"]
+                if event != rows[i]:
+                    raise ValueError("Conflicting replay. Existing grade preserved.")
+                return dict(engine.debrief(plan, event, item), status="already recorded")
+            event["next"] = engine.choose(plan, engine.group(rows + [event]), i + 1, schedule.today())
+            db.append_event(dest, event)
+            return dict(engine.debrief(plan, event, item), status="saved locally", synced=False)
+        if (getattr(args, "choice", None) is not None or getattr(args, "verdict", None) is not None
+                or getattr(args, "length_ok", None) is not None or getattr(args, "mechanism_ok", None) is not None):
+            raise ValueError("Choice and True/False options require a v3 multi-chapter plan.")
+        if args.pin is None or args.amount is None:
+            raise ValueError("This plan requires both --pin and --amount.")
         choice = None
         if plan["version"] == 2:
             choice = schedule.choice_at(plan, rows, i)
@@ -153,8 +211,11 @@ def main():
     init.add_argument("--days", type=int, default=14)
     init.add_argument("--minutes", type=int, default=15, help="minutes per burst")
     init.add_argument("--adaptive", action="store_true", help="Schedule from past grades in a new plan")
+    init.add_argument("--chapters", help="Chapter scope for Plan v3 (e.g. 'all', '3', '2,3,6-7'); requires --adaptive")
     init.add_argument("--exam-date", help="Optional Hong Kong exam date YYYY-MM-DD for --adaptive")
-    commands.add_parser("draft").add_argument("source")
+    draft = commands.add_parser("draft")
+    draft.add_argument("source")
+    draft.add_argument("--full", action="store_true", help="List all v3 canonical formula keys and unlisted formulas")
     imp = commands.add_parser("import")
     imp.add_argument("source")
     imp.add_argument("--verified", required=True, action="store_true")
@@ -165,8 +226,12 @@ def main():
     grade = commands.add_parser("grade")
     grade.add_argument("id")
     grade.add_argument("--question-id", help="Required for adaptive plans. Copy question_id from next.")
-    grade.add_argument("--pin", type=int, required=True)
-    grade.add_argument("--amount", required=True)
+    grade.add_argument("--pin", type=int, help="Required for v1/v2 plans only; omitted on v3 plans.")
+    grade.add_argument("--amount", help="Numeric answer to two decimals (calc drills).")
+    grade.add_argument("--choice", help="Option A-D for v3 MCQ drills.")
+    grade.add_argument("--verdict", choices=("true", "false"), help="True/False verdict for v3 TF drills.")
+    grade.add_argument("--length-ok", choices=("yes", "no"), help="Whether TF justification is <=3 sentences.")
+    grade.add_argument("--mechanism-ok", choices=("yes", "no"), help="Whether TF mechanism/counterexample is accurate.")
     grade.add_argument("--demo", action="store_true")
     try:
         output = run(parser.parse_args())

@@ -40,10 +40,16 @@
 - [x] Audited English MCQ banks (87 items across 31 topics) and Section B 3-mark True/False banks (44 items across 22 topics)
 - [x] Independently authored Mojimoon-style revision notes for all 9 chapters (`notes/01` through `notes/09`)
 
-## Sprint 6+ · Validation, release and reuse (open)
+## Sprint 6 · [Release checks](docs/release.md)
 
-- [ ] Verify private persistence on Codex when a suitable disposable environment is available.
-- [ ] Check onboarding, blind retries and workload near exams with first-time non-CS students (EN / 简中 / 繁中) and verify native AGY mobile-app preview.
-- [ ] Audit public content/licensing, add offline CI and ship a tested `v1.0.0` release.
-- [ ] After `v1.0.0`, revisit [CityUHK-Hub contribution rules](https://github.com/Warpshlczy/CityUHK-Hub/blob/main/CONTRIBUTING.md) for a future listing. Do not submit yet.
-- [ ] Extract the reusable study kernel and build the CS4335 (Algorithms) study agent.
+- [x] Verify private Codex bootstrap, mixed practice, retry and fresh-clone recovery with synthetic data.
+- [x] Clarify formula matching in EN / 简中 / 繁中 and protect existing imports.
+- [x] Review public content, privacy, licensing and dependencies. Run offline checks on Python 3.10 and 3.12.
+- [ ] Verify the hosted offline test workflow on the release commit.
+- [ ] Confirm a fresh-chat resume and obtain onboarding and audit approval before tagging and verifying `v1.0.0`.
+- [ ] Track first-time non-CS learner trials, workload near exams, native AGY phone preview and measured host usage separately.
+
+## After release and separate approval
+
+- [ ] Revisit [CityUHK-Hub contribution rules](https://github.com/Warpshlczy/CityUHK-Hub/blob/main/CONTRIBUTING.md) before any listing.
+- [ ] Discuss kernel extraction and CS4335 before starting Sprint 7.

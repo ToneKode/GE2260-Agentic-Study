@@ -143,16 +143,16 @@ class SessionTests(Scratch):
     def test_import_is_private(self):
         self.cli("init", "--local")
         path = self.base/"sheet.md"
-        path.write_text("8. TEST_ONLY\n10. DEMO_ONLY\n")
-        self.assertIn("- 8 | ? |", self.cli("draft", str(path)))
+        path.write_text("808. TEST_ONLY\n810. DEMO_ONLY\n")
+        self.assertIn("- 808 | ? |", self.cli("draft", str(path)))
         self.cli("import", str(path), "--verified", fail=True)
-        path.write_text("- 8 | pv | TEST_ONLY\n- 10 | fv | DEMO_ONLY\n")
+        path.write_text("- 808 | pv | TEST_ONLY\n- 810 | fv | DEMO_ONLY\n")
         self.cli("import", str(path), fail=True)
         self.cli("import", str(path), "--verified")
         self.assertNotIn("TEST_ONLY", (self.dest/storage.PLAN).read_text())
-        self.assertNotIn("#8", self.cli("next"))
-        self.assertIn("#8", self.cli("grade", "b1", "--pin", "2", "--amount", "0"))
-        path.write_text("- 8 | pv | text\n- 8 | fv | duplicate")
+        self.assertNotIn("#808", self.cli("next"))
+        self.assertIn("#808", self.cli("grade", "b1", "--pin", "2", "--amount", "0"))
+        path.write_text("- 808 | pv | text\n- 808 | fv | duplicate")
         with self.assertRaises(ValueError):
             sheet.mapping(path)
 

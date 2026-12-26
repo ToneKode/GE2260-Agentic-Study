@@ -348,7 +348,7 @@ class QuantTvmMathVerificationTests(unittest.TestCase):
         plan = {
             "version": 3, "days": 4, "minutes": 15, "repo": None,
             "chapters": [2, 4], "exam_date": None,
-            "anchors": {key: idx + 1 for idx, key in enumerate(sheet.V3_ANCHORS)},
+            "anchors": {key: idx + 801 for idx, key in enumerate(sheet.V3_ANCHORS)},
         }
         for tid in TOPICS:
             qid = f"v3-{tid}-calc-1"
@@ -373,7 +373,7 @@ class QuantTvmMathVerificationTests(unittest.TestCase):
             ch_plan = {
                 "version": 3, "days": 4, "minutes": 15, "repo": None,
                 "chapters": [ch], "exam_date": None,
-                "anchors": {key: idx + 1 for idx, key in enumerate(catalog.formula_keys_for([ch]))},
+                "anchors": {key: idx + 801 for idx, key in enumerate(catalog.formula_keys_for([ch]))},
             }
             for tid in TOPICS:
                 if catalog.topic(tid)["chapter"] != ch:

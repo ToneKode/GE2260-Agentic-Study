@@ -81,4 +81,4 @@ $$r = r_{rf} + \text{DRP} + \text{LP} + \text{MRP}, \qquad \text{with } r_{rf} =
 
 </details>
 
-These are original examples. Confirm exam coverage and permitted formulas with your course instructor.
+Original notes and examples © 2026 ToneKode · [MIT licence](../LICENSE). Independent student project. Confirm exam coverage and permitted formulas with your course instructor.

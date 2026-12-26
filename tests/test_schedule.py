@@ -206,13 +206,13 @@ class AdaptiveSync(GitFixture):
         self.assertEqual(set(storage.git(self.dest, "ls-files").splitlines()), storage.ALLOWED)
         self.assertEqual(before, self.cli("next"))
         labels = self.base/"sheet.md"
-        labels.write_text("- 12 | pv | synthetic\n- 15 | fv | synthetic\n")
+        labels.write_text("- 812 | pv | synthetic\n- 815 | fv | synthetic\n")
         self.cli("import", str(labels), "--verified")
         self.assertEqual(before, self.cli("next"))
         q = schedule.problem("t3-due-2")
         result = json.loads(self.cli("grade", "b4", "--question-id", "t3-due-2",
                                      "--pin", "0", "--amount", "0"))
-        self.assertEqual(result["reference"], "#15")
+        self.assertEqual(result["reference"], "#815")
         self.assertEqual(result["answer"], finance.solution(q)["answer"])
         storage.git(self.dest, "config", "user.email", "test@example.invalid")
         storage.git(self.dest, "config", "user.name", "Fixture")

@@ -159,7 +159,7 @@ class QuantMarketsSweepTests(unittest.TestCase):
                                 self.assertIn(fkey, topic_anchors)
                                 seen_formula_keys.add(fkey)
 
-                        # Question prose hygiene: zero answer leaks, zero #1..#43 numbers, no --pin ask
+                        # Question prose hygiene: zero answer leaks, zero semester labels, no --pin ask
                         q_text = item["question"]
                         seen_questions.add(q_text)
                         self.assertIsNone(FORMULA_NUM_RE.search(q_text), f"Formula # leak: {q_text}")
@@ -425,7 +425,7 @@ class QuantMarketsEngineIntegrationTests(unittest.TestCase):
         plan_all = {
             "version": 3, "days": 6, "minutes": 15, "repo": None,
             "chapters": [5, 8, 9], "exam_date": None,
-            "anchors": {key: idx + 1 for idx, key in enumerate(catalog.formula_keys_for([5, 8, 9]))},
+            "anchors": {key: idx + 801 for idx, key in enumerate(catalog.formula_keys_for([5, 8, 9]))},
         }
         for tid in TOPICS:
             qid = f"v3-{tid}-calc-1"

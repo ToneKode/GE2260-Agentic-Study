@@ -10,3 +10,6 @@ imports/
 study_state/
 my-study/
 .DS_Store
+study-plan.json
+.study-lock/
+.context-probe.json

@@ -45,23 +45,21 @@ class CatalogAndSheetTests(unittest.TestCase):
         self.assertEqual(ch3_keys, {"fv_lump", "pv_lump", "fv_annuity", "pv_annuity", "perpetuity"})
 
     def test_full_sheet_draft_and_v3_mapping(self):
-        with Scratch().subTest():
-            pass
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp)
             raw = p / "raw.txt"
-            raw.write_text("#1. FV\n#2. PV\n#3. Perpetuity\n")
+            raw.write_text("#801. FV\n#802. PV\n#803. Perpetuity\n")
             full_draft = sheet.draft(raw, full=True)
             self.assertIn("annuity_due, margin_call, real_fx", full_draft)
             self.assertIn("bond_price", full_draft)
             reviewed = p / "reviewed.md"
-            lines = [f"- {i + 10} | {key} | synthetic formula {key}" for i, key in enumerate(sheet.V3_ANCHORS)]
+            lines = [f"- {i + 810} | {key} | synthetic formula {key}" for i, key in enumerate(sheet.V3_ANCHORS)]
             lines.append("- 99 | other | unrelated")
             reviewed.write_text("\n".join(lines) + "\n")
             mapped = sheet.mapping(reviewed, version=3)
             self.assertEqual(len(mapped), len(sheet.V3_ANCHORS))
-            self.assertEqual(mapped["pv_annuity"], 10 + sheet.V3_ANCHORS.index("pv_annuity"))
+            self.assertEqual(mapped["pv_annuity"], 810 + sheet.V3_ANCHORS.index("pv_annuity"))
             # Aliases pv/fv work on v3 too
             alias_md = p / "alias.md"
             alias_md.write_text("- 81 | pv | synthetic\n- 92 | fv | synthetic\n")
@@ -74,14 +72,47 @@ class CatalogAndSheetTests(unittest.TestCase):
 
 
 class V3SessionTests(Scratch):
+    def test_full_import_guidance_and_atomic_reimport(self):
+        self.cli("init", "--local", "--adaptive", "--chapters", "all")
+        error = self.cli("next", fail=True)
+        self.assertIn("33 formulas", error)
+        self.assertNotIn("fv_lump", error)
+        raw = self.base / "practice.txt"
+        raw.write_text("".join(f"{i}. PRIVATE_EXAMPLE_{i}\n" for i in range(801, 834)))
+        draft = self.cli("draft", str(raw), "--full")
+        self.assertIn("Present value of one sum", draft)
+        self.assertEqual(draft.count(" | ? | "), 33)
+        for key in sheet.V3_ANCHORS:
+            draft = draft.replace(" | ? | ", f" | {key} | ", 1)
+        reviewed = self.base / "reviewed.md"
+        reviewed.write_text(draft)
+        self.cli("import", str(reviewed), fail=True)
+        self.assertEqual(storage.load(self.dest)[0]["anchors"], {})
+        self.cli("import", str(reviewed), "--verified")
+        plan = (self.dest/storage.PLAN).read_bytes()
+        self.assertNotIn(b"PRIVATE_EXAMPLE", plan)
+        reviewed.write_text("- 801 | fv_lump | synthetic\n")
+        self.assertIn("Missing 32", self.cli("import", str(reviewed), "--verified", fail=True))
+        self.assertEqual((self.dest/storage.PLAN).read_bytes(), plan)
+        self.assertEqual(json.loads(self.cli("next"))["id"], "b1")
+
+    def test_mixed_drill_flags_rejected_without_grading(self):
+        for chapter, flags in [("1", ("--choice", "A")), ("3", ("--amount", "1"))]:
+            self.dest = self.base / f"local-{chapter}"
+            self.cli("init", "--local", "--adaptive", "--chapters", chapter)
+            ctx = json.loads(self.cli("next", "--demo"))
+            self.cli("grade", ctx["id"], "--question-id", ctx["question_id"], "--demo",
+                     *flags, "--mechanism-ok", "yes", fail=True)
+            self.assertEqual(storage.load(self.dest)[1], [])
+
     def _write_ch3_sheet(self):
         md = self.base / "ch3_sheet.md"
         md.write_text("\n".join([
-            "- 11 | fv_lump | C(1+r)^n",
-            "- 12 | pv_lump | C/(1+r)^n",
-            "- 13 | fv_annuity | C[(1+r)^n-1]/r",
-            "- 14 | pv_annuity | C[1-(1+r)^(-n)]/r",
-            "- 15 | perpetuity | C/r",
+            "- 811 | fv_lump | C(1+r)^n",
+            "- 812 | pv_lump | C/(1+r)^n",
+            "- 813 | fv_annuity | C[(1+r)^n-1]/r",
+            "- 814 | pv_annuity | C[1-(1+r)^(-n)]/r",
+            "- 815 | perpetuity | C/r",
         ]) + "\n")
         return str(md)
 
@@ -172,7 +203,7 @@ class V3SyncTests(GitFixture):
         super().setUp()
         engine.initialise(self.plan, "3", None)
         self.plan["anchors"] = {
-            "fv_lump": 11, "pv_lump": 12, "fv_annuity": 13, "pv_annuity": 14, "perpetuity": 15,
+            "fv_lump": 811, "pv_lump": 812, "fv_annuity": 813, "pv_annuity": 814, "perpetuity": 815,
         }
         storage.save(self.dest / storage.PLAN, storage.encode(self.plan))
 
@@ -211,7 +242,7 @@ class V3SyncTests(GitFixture):
         # 3. Simulate a full 14-day (42-burst) all-chapters course run with full verified sheet import.
         plan = dict(version=1, days=14, minutes=15, repo=self.repo, anchors={})
         engine.initialise(plan, "all", None)
-        plan["anchors"] = {k: 10 + i for i, k in enumerate(sheet.V3_ANCHORS)}
+        plan["anchors"] = {k: 810 + i for i, k in enumerate(sheet.V3_ANCHORS)}
         storage.check_plan(plan)
         rows, chapters_seen, drills_seen, unlisted_seen = [], set(), set(), set()
         for i in range(42):

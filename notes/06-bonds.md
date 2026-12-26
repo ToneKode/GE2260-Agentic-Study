@@ -80,4 +80,4 @@ Check the compounding convention: under standard semi-annual convention ($m=2$),
 
 </details>
 
-These are original examples. Confirm exam coverage and permitted formulas with your course instructor.
+Original notes and examples © 2026 ToneKode · [MIT licence](../LICENSE). Independent student project. Confirm exam coverage and permitted formulas with your course instructor.

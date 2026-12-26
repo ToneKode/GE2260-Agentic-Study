@@ -67,14 +67,19 @@ def review(rows):
     return reports
 
 
-def _require_v3_anchors(plan):
+def _require_v3_anchors(plan, *, importing=False):
     needed = catalog.formula_keys_for(plan["chapters"])
     missing = [key for key in needed if key not in plan["anchors"]]
     if missing:
-        raise ValueError(
-            "Import your verified full formula sheet before course mode, or pass --demo for practice. "
-            f"Missing anchors for selected chapters: {', '.join(missing)}."
-        )
+        if not importing and not plan["anchors"]:
+            raise ValueError(
+                f"Ask the tutor to match {len(needed)} formulas to your sheet, then check the "
+                "names and numbers before import. For practice without a sheet, use --demo."
+            )
+        names = ", ".join(sheet.V3_NAMES[key] for key in missing[:3])
+        more = f" and {len(missing)-3} more" if len(missing) > 3 else ""
+        raise ValueError(f"Missing {len(missing)} formula reference(s) including {names}{more}. "
+                         "Check the draft and import the full map. No progress changed.")
 
 
 def run(args):
@@ -118,11 +123,12 @@ def run(args):
             return db.sync(dest, args.repo)
         if args.command == "import":
             plan["anchors"] = sheet.mapping(args.source, version=plan["version"])
+            if plan["version"] == 3:
+                _require_v3_anchors(plan, importing=True)
             db.save(dest / db.PLAN, db.encode(plan))
             out = {"verified_by_student": plan["anchors"], "synced": False}
             if plan["version"] == 3:
-                needed = catalog.formula_keys_for(plan["chapters"])
-                out["missing_in_scope"] = [k for k in needed if k not in plan["anchors"]]
+                out["missing_in_scope"] = []
                 out["unlisted_to_memorise"] = list(catalog.UNLISTED_FORMULAS)
             return out
         if args.command == "review":

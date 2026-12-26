@@ -1,13 +1,13 @@
 # Antigravity acceptance run · v0.1
 
-**Maintainer test only.** This page contains spoilers. Use a disposable personal **private** GitHub repository with main as the default branch. Start empty to test first sync, or add a README if your harness requires one. Do not use real student records or course files. Allow about 15 minutes. Log failures as well as passes.
+**Legacy Chapter 3 maintainer test only.** Choose a new, unused name for NEW-EMPTY-REPO. Keep previous acceptance checkpoints untouched. This page contains spoilers. Use a disposable personal **private** GitHub repository with main as the default branch. Start empty to test first sync, or add a README if your harness requires one. Do not use real student records or course files. Allow about 15 minutes. Log failures as well as passes.
 
 ## 1 · Set up two checkouts
 
 1. Create a remote project in Antigravity. Attach `ToneKode/GE2260-Agentic-Study` and your private test repo. Use a separate project from any live course. Record the public commit.
 2. Start a fresh chat and send the prompt below, substituting your own owner and test repo. The normal path needs Python 3.10+, authenticated GitHub CLI, Git identity and push access to the private main branch. If one is missing, record that precise blocker. A local demo is useful for testing the questions but cannot pass the persistence check.
 
-> Read GE2260-Agentic-Study/AGENTS.md and the study skill. Ignore the acceptance guide. Use OWNER/my-study-test as my dedicated private state. Verify prerequisites and initialise a one-day plan of three 15-minute bursts. This is a synthetic test. Make a temporary draft outside both repos with these two lines, then ask me to verify before importing. Do not modify the public repo.
+> Read GE2260-Agentic-Study/AGENTS.md and the study skill. Ignore the acceptance guide. Use OWNER/NEW-EMPTY-REPO as my dedicated private state. Verify prerequisites and initialise a fixed v1 Chapter 3 one-day plan of three 15-minute bursts. This is a synthetic test. Make a temporary draft outside both repos with these two lines, then ask me to verify before importing. Do not modify the public repo.
 >
 > - 81 | pv | C [1 - (1+r)^(-n)] / r
 > - 92 | fv | C [(1+r)^n - 1] / r
@@ -18,7 +18,7 @@
 
 Give each answer only after the question is displayed. The agent should hide formulas and solutions until then. After each answer, require a verified private SHA before switching chats. In each new conversation, paste only the resume prompt.
 
-> Read the public GE2260 tutor instructions. Resume my next burst from OWNER/my-study-test. Use saved state only. Sync after grading.
+> Read the public GE2260 tutor instructions. Resume my next burst from OWNER/NEW-EMPTY-REPO. Use saved state only. Sync after grading.
 
 | Chat | Expected prompt | Test answer | Required debrief |
 |---|---|---|---|

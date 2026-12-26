@@ -7,7 +7,7 @@ Treat the public checkout as read-only and use a dedicated personal private chec
 | [Antigravity Remote](https://antigravity.google/docs/remote-agents/) | In a personal remote project, add both GitHub repositories under Resources. If the public one isn't offered, use a trusted release checkout or a ZIP in a separate folder. Start by asking the agent to read the public AGENTS.md. |
 | [Codex](https://help.openai.com/en/articles/20001545-using-codex-cloud) | Include both checkouts in the environment. Locally, open the teaching checkout with `codex --add-dir ../my-study` after cloning both. |
 
-These are the two active setup targets. Antigravity passed the original private progress trial. Full Codex cloud persistence is still unverified. Both can use the local demo without signing in to GitHub. Use one conversation and one writer by default. [Delegation tests](context.md) are optional maintainer work.
+These are the two active setup targets. Antigravity passed the original private progress trial. A [Codex trial](release.md) verified private sync and fresh-clone recovery for a full-course plan in one workspace. Permissions vary. If the agent cannot create a repository, create an empty private one yourself and grant it access. Both can use the local demo without signing in to GitHub. Use one conversation and one writer by default. [Delegation tests](context.md) are optional maintainer work.
 
 Test your environment before relying on cloud persistence. If a host checks out a temporary branch, rewrites origin to a proxy or restricts pushes, use a local demo. Do not disable host controls to make sync work.
 
@@ -18,12 +18,12 @@ Use Python 3.10 or newer and a trusted checkout. Verify that Git can commit with
 Run the commands from the public project. Replace OWNER and the path throughout. If the state files already exist, skip init. Never initialise in an unrelated directory.
 
 ```sh
-python3 tools/study.py --state ../my-study init --repo OWNER/my-study --days 14 --minutes 15
+python3 tools/study.py --state ../my-study init --repo OWNER/my-study --adaptive --chapters all --days 14 --minutes 15
 ```
 
 A new private checkout on an unborn `main` branch works when the remote has no refs. Init only writes local progress files. The first sync creates one initial commit with only those files. If the remote already has other branches but no main, check the destination instead of creating a new branch. If another session created main while you were setting up, reopen the private checkout and check for existing state before continuing.
 
-Follow [formula import](import.md) before the first course question. Once imported, verify sync and begin.
+Follow [formula import](import.md) before the first course question. The tutor proposes the 33 matches and the student checks the list before import. Verify sync and begin.
 
 ```sh
 python3 tools/study.py --state ../my-study sync --repo OWNER/my-study

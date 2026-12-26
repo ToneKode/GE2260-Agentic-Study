@@ -222,6 +222,8 @@ def context(plan, rows):
 
 def grade_attempt(item, args):
     drill = item["drill"]
+    if drill != "tf" and (args.length_ok is not None or args.mechanism_ok is not None):
+        raise ValueError("Justification checks apply only to True/False drills.")
     if drill == "calc":
         if args.pin is not None:
             raise ValueError("Plan v3 calculations take --amount only (no --pin).")

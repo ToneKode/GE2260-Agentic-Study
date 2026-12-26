@@ -11,16 +11,42 @@ TOPICS = {
 
 # Canonical semantic anchor keys for full-course GE2260 formula sheets (v3).
 # Never hardcode term-specific formula numbers here; students verify their own sheet.
-V3_ANCHORS = (
-    "fv_lump", "pv_lump",
-    "fv_annuity", "pv_annuity", "perpetuity",
-    "periodic_rate", "ear", "simple_interest", "discount_loan", "addon_apr", "fisher", "risk_free",
-    "bond_price", "zero_coupon",
-    "div_yield", "bv_share", "npm", "roe", "eps", "pe_ratio",
-    "ddm_finite", "ddm_zero_growth", "gordon",
-    "hpr", "arith_mean", "geom_mean", "hist_var", "prob_er", "prob_var",
-    "port_er", "cov_ab", "corr_ab", "port_var",
-)
+V3_NAMES = {
+    "fv_lump": "Future value of one sum",
+    "pv_lump": "Present value of one sum",
+    "fv_annuity": "Future value of an ordinary annuity",
+    "pv_annuity": "Present value of an ordinary annuity",
+    "perpetuity": "Level perpetuity",
+    "periodic_rate": "Periodic rate",
+    "ear": "Effective annual rate",
+    "simple_interest": "Simple interest",
+    "discount_loan": "Discount loan rate",
+    "addon_apr": "Approximate add-on APR",
+    "fisher": "Fisher equation",
+    "risk_free": "Risk-free rate",
+    "bond_price": "Coupon bond price",
+    "zero_coupon": "Zero-coupon bond price",
+    "div_yield": "Dividend yield",
+    "bv_share": "Book value per share",
+    "npm": "Net profit margin",
+    "roe": "Return on equity",
+    "eps": "Earnings per share",
+    "pe_ratio": "Price-to-earnings ratio",
+    "ddm_finite": "Finite-horizon dividend discount model",
+    "ddm_zero_growth": "Zero-growth dividend value",
+    "gordon": "Gordon growth value",
+    "hpr": "Holding period return",
+    "arith_mean": "Arithmetic mean return",
+    "geom_mean": "Geometric mean return",
+    "hist_var": "Historical sample variance",
+    "prob_er": "Expected return across scenarios",
+    "prob_var": "Variance across scenarios",
+    "port_er": "Expected portfolio return",
+    "cov_ab": "Covariance",
+    "corr_ab": "Correlation",
+    "port_var": "Two-asset portfolio variance",
+}
+V3_ANCHORS = tuple(V3_NAMES)
 
 V3_ALIASES = {"pv": "pv_annuity", "fv": "fv_annuity"}
 
@@ -39,10 +65,9 @@ def extract(path):
 def draft(path, full=False):
     """Convert numbered text to an unverified Markdown draft. Never infer a number."""
     if full:
-        keys = ", ".join(V3_ANCHORS)
         out = [
             "<!-- Draft (full GE2260 sheet). Verify every symbol and replace '?' with a key or 'other'. -->",
-            f"<!-- Keys: {keys} -->",
+            *[f"<!-- {key} = {name} -->" for key, name in V3_NAMES.items()],
             "<!-- Unlisted (memorise, do not assign a sheet number): annuity_due, margin_call, real_fx -->",
         ]
     else:

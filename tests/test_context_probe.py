@@ -89,7 +89,7 @@ class ProbeTests(unittest.TestCase):
 
     def test_excludes_private_or_unsafe_destinations(self):
         plan = json.loads(self.plan.read_text())
-        for extra in ({"repo": "alice/study"}, {"anchors": {"pv": 1}}):
+        for extra in ({"repo": "alice/study"}, {"anchors": {"pv": 801}}):
             db.save(self.plan, db.encode(plan | extra))
             self.cli("start", fail=True)
             self.assertFalse(self.guard.exists())

@@ -40,10 +40,10 @@ You need a GitHub account, a supported agent workspace, Python 3.10+, Git and an
 
 1. [Create a repository](https://github.com/new?name=my-study) under your own account. Name it **my-study**, choose **Private** and use `main` as the default branch. **Add a README** is optional. If your agent can open an empty repo, its first verified sync creates `main`. Keep it dedicated to studying.
 2. Open a project with this public repository and your private one. Use [the setup guide for your agent](docs/setup.md). Keep public code and private progress in separate folders. No fork needed.
-3. Attach a permitted formula sheet outside Git. [Review your private transcription](docs/import.md). The tutor uses your term's labels.
+3. Keep a permitted copy of your formula sheet outside both repositories. The tutor will [match 33 formulas](docs/import.md) to their numbers on your sheet. You just check each row. No coding or typing formulas required.
 4. Send the message below. Replace OWNER with your GitHub username.
 
-> Read the public GE2260-Agentic-Study AGENTS.md. My private repo is OWNER/my-study. Check both checkouts, initialise a 14-day full-course adaptive plan (`--adaptive --chapters all`) with three 15-minute bursts a day and guide me through importing my full formula sheet (`draft --full`). Ask me to verify the labels before saving. Sync only my progress. Start with one question.
+> Read the public GE2260-Agentic-Study AGENTS.md. My private repo is OWNER/my-study. Check both checkouts, initialise a 14-day full-course adaptive plan (`--adaptive --chapters all`) with three 15-minute bursts a day and prepare a private list of formula names, expressions and numbers from my sheet. Wait for me to check every row before importing. Sync only my progress. Start with one question.
 
 5. Wait for a verified private commit before closing the session. Tomorrow, open a fresh chat in the same project and say **“Read the GE2260 tutor instructions and resume.”** If setup fails, try the local demo while you resolve access.
 
@@ -55,7 +55,9 @@ You need a GitHub account, a supported agent workspace, Python 3.10+, Git and an
 
 A study day is three completed bursts. Plan `v3` (`--adaptive --chapters all` or a chapter subset) covers all 9 chapters (32 assessed topics) across single-amount calculations, MCQs and Section B 3-mark True/False drills. Python verifies calculations with `Decimal` arithmetic, diagnoses TVM/bond/DDM pin-and-hop errors from the submitted amount, and flags the three unlisted formulas to memorise. Legacy Chapter 3 `v1`/`v2` plans stay supported. Use it for revision and follow your course's AI rules.
 
-Run `python3 -m unittest discover -s tests -v` from the root. No network or third-party Python packages required.
+[Sprint 6 verification](docs/release.md) covers a Codex private sync trial and remaining limitations. Native Antigravity phone preview and host token counts remain unverified.
+
+Run `python3 -B -m unittest discover -s tests -v` from the root. No network or third-party Python packages required.
 
 [Architecture](ARCHITECTURE.md) · [Roadmap](TASKS.md) · [Handoff](HANDOFF.md) · [MIT](LICENSE)
 

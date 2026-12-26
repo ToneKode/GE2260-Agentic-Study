@@ -163,7 +163,7 @@ class QuantValuationContractTests(unittest.TestCase):
                     quant.generate(tid, bad, short=False)
 
     def test_engine_integration_and_timeline_rendering(self):
-        anchors = {key: i + 10 for i, key in enumerate(sheet.V3_ANCHORS)}
+        anchors = {key: i + 810 for i, key in enumerate(sheet.V3_ANCHORS)}
         plan = {"version": 3, "days": 5, "minutes": 15, "chapters": [6, 7], "anchors": anchors}
         for tid in VALUATION_TOPICS:
             for bank in ("v3", "v3s"):

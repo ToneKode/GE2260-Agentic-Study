@@ -91,4 +91,4 @@ $$\sigma_p^2 = w_1^2 \sigma_1^2 + w_2^2 \sigma_2^2 + 2 w_1 w_2 \text{Cov}(r_1, r
 
 </details>
 
-These are original examples. Confirm exam coverage and permitted formulas with your course instructor.
+Original notes and examples © 2026 ToneKode · [MIT licence](../LICENSE). Independent student project. Confirm exam coverage and permitted formulas with your course instructor.

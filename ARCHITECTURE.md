@@ -30,7 +30,9 @@ A crash before grading regenerates the question. A crash after grading resumes a
 
 ## Multi-chapter adaptive plans (Plan `v3` / Attempt `v4`)
 
-Opt in with `init --adaptive --chapters all` (or a chapter subset such as `--chapters 2,3,6-7`). Plan `v3` adds `chapters` alongside `exam_date` and `first`, and extends `anchors` to the 33 canonical symbolic keys in `tools/sheet.py` (never hardcoding semester-specific `#1..#43` numbering in public Git). Three exam-critical formulas are flagged explicitly as `UNLISTED — MEMORIZE`: Annuity Due `×(1+r)`, Margin Call Price and Real Exchange Rate.
+Opt in with `init --adaptive --chapters all` (or a chapter subset such as `--chapters 2,3,6-7`). Plan `v3` adds `chapters` alongside `exam_date` and `first`, and extends `anchors` to the 33 canonical symbolic keys in `tools/sheet.py` (never hardcoding semester-specific numbers in public Git). Three exam-critical formulas are flagged explicitly as `UNLISTED — MEMORIZE`: Annuity Due `×(1+r)`, Margin Call Price and Real Exchange Rate.
+
+The tutor uses the readable names in `sheet.V3_NAMES` for private review. Import checks all in-scope keys before replacing the plan. An incomplete reimport leaves the prior map intact. Human verification is required for the meaning of each match.
 
 Each `v3` question ID has the form `v3-<topic_id>-<drill>-<visit>` (or `v3s-...` for bursts under ten minutes), where `<drill>` is `calc`, `mcq` or `tf`. Each `v4` attempt adds `drill` to the v3 fields and validates `errors` and `evidence` strictly per drill type:
 
@@ -38,7 +40,7 @@ Each `v3` question ID has the form `v3-<topic_id>-<drill>-<visit>` (or `v3s-...`
 - **Multiple choice (`mcq`):** deterministic `--choice` A–D grading with distractor-specific misconception codes.
 - **Section B True/False (`tf`):** 3-mark rubric (`--verdict`, `--length-ok` for `<=3` sentences, `--mechanism-ok`) recording only canonical error tags and trap codes — zero learner prose in `attempts.jsonl`.
 
-`next` returns `note` and `section` so the tutor opens only the single active chapter section when needed. Scheduling prioritises recurring mistakes, unseen topic coverage across in-scope chapters, staleness (`min(max(5, n_topics), 12)`), recent misses, recovery checks and final-window blind practice. Sync protects both `v2` and `v3` schedules against rewriting except updated verified `anchors`.
+`next` returns `note` and `section` so the tutor opens only the single active chapter section when needed. Scheduling prioritises recurring mistakes, unseen topic coverage across in-scope chapters, staleness (`min(max(5, n_topics), 12)`), recent misses, recovery checks and final-window blind practice. A single miss keeps the same drill on its next visit. In a full plan, unseen topics can delay that visit until it counts as `coverage` instead of `retry`. Sync protects both `v2` and `v3` schedules against rewriting except updated verified `anchors`.
 
 ## Chapter 3 adaptive plans (Plan `v2` / Attempt `v3`)
 
@@ -55,7 +57,7 @@ A selection stores the question ID, practice stage and scheduling reason. Each v
 1. Cover all three topics. Exclude the immediately preceding topic. Revisit a topic by the fifth slot after its last attempt.
 2. Among eligible topics prioritise a repeat of a numerical match from either of the previous two same-topic attempts, then any recent miss on the latest attempt, then a correct retry needing another check. In final practice, topics last attempted open book also qualify for this last priority.
 3. Break ties by longest time since practice, then the fixed order of deferred receipts, deposits starting today and loan balances.
-4. Start open book. A correct attempt moves the next visit to blind practice. A miss returns it to open book. The final planned day and selections within two days of the exam use blind practice throughout. See [setup](docs/setup.md#adaptive-practice) for calendar handling.
+4. Start open book. A correct attempt moves the next visit to blind practice. A miss returns it to open book. The final planned day and selections within two days of the exam use blind practice throughout. See [setup](docs/setup.md#chapter-3-adaptive-pilot-plan-v2) for calendar handling.
 
 Only init and new grades consult the Hong Kong date. Validation checks the selection against the history prefix and permissible practice windows without reading the current date. It cannot attest to the historical time. Crossing midnight, re-importing formula anchors or retrying a grade cannot change the saved selection. Sync protects prior rows and the original adaptive plan except for reviewed anchors. These scheduling thresholds are teaching heuristics.
 

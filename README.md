@@ -55,7 +55,7 @@ You need a GitHub account, a supported agent workspace, Python 3.10+, Git and an
 
 A study day is three completed bursts. Plan `v3` (`--adaptive --chapters all` or a chapter subset) covers all 9 chapters (32 assessed topics) across single-amount calculations, MCQs and Section B 3-mark True/False drills. Python verifies calculations with `Decimal` arithmetic, diagnoses TVM/bond/DDM pin-and-hop errors from the submitted amount, and flags the three unlisted formulas to memorise. Legacy Chapter 3 `v1`/`v2` plans stay supported. Use it for revision and follow your course's AI rules.
 
-[Sprint 6 verification](docs/release.md) covers a Codex private sync trial and remaining limitations. Native Antigravity phone preview and host token counts remain unverified.
+[Release notes and checks](docs/release.md) cover private sync and fresh-chat recovery in Codex. The trial used a synthetic formula sheet and only one human answer. Native Antigravity phone preview and host token counts remain unverified.
 
 Run `python3 -B -m unittest discover -s tests -v` from the root. No network or third-party Python packages required.
 

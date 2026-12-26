@@ -26,6 +26,8 @@ The private checkout still has exactly two progress files (`study-plan.json` and
 {"errors":["amount"],"evidence":["amount_at_subtotal"],"id":"b2","v":2}
 ```
 
+For Plan v3, the first selection lives in the plan. Each nonfinal attempt stores its successor in `next`. A [fresh-chat check](docs/release.md#fresh-chat-recovery) compares that saved selection with the CLI output and verifies that both files remain unchanged.
+
 A crash before grading regenerates the question. A crash after grading resumes at the next ID. Replays compare the recorded outcome, including ordered evidence on v2–v4 rows. A conflict cannot replace a saved result. Earlier rows retain their exact bytes. Legacy attempts have no detailed evidence, even if replayed. Update every device before grading since older checkouts reject newer attempt versions.
 
 ## Multi-chapter adaptive plans (Plan `v3` / Attempt `v4`)

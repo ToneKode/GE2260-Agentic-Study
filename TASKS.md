@@ -45,8 +45,11 @@
 - [x] Verify private Codex bootstrap, mixed practice, retry and fresh-clone recovery with synthetic data.
 - [x] Clarify formula matching in EN / 简中 / 繁中 and protect existing imports.
 - [x] Review public content, privacy, licensing and dependencies. Run offline checks on Python 3.10 and 3.12.
-- [ ] Verify the hosted offline test workflow on the release commit.
-- [ ] Confirm a fresh-chat resume and obtain onboarding and audit approval before tagging and verifying `v1.0.0`.
+- [x] Verify [hosted offline tests](https://github.com/ToneKode/GE2260-Agentic-Study/actions/runs/51913141325) on `0112cc5`.
+- [x] Verify [fresh-chat Plan v3 recovery](docs/release.md#fresh-chat-recovery) without changing progress.
+- [ ] Verify hosted tests on the final release commit including documentation.
+- [ ] Obtain explicit approval of onboarding and the final audit.
+- [ ] After approval, tag the reviewed commit and verify remote `v1.0.0`.
 - [ ] Track first-time non-CS learner trials, workload near exams, native AGY phone preview and measured host usage separately.
 
 ## After release and separate approval
